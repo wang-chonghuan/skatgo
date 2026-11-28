@@ -13,7 +13,8 @@ import type { Store } from './store'
 // steps a guest answered stay in that browser until it signs in, when they are merged in here.
 
 // Since SKATGO-110 the steps are the open-card endgames', the only exercises the site shows.
-const STEPS = OPEN_STORED.map((s) => s.id)
+// Since SKATGO-253 the three open-card endgames asked as questions follow them in the same grid and record.
+const STEPS = [...OPEN_STORED.map((s) => s.id), 'endspiel-1', 'endspiel-2', 'endspiel-3']
 const FREE = new Set(STEPS.slice(0, LADDER_FREE))
 /** Enough for any honest count; a number on a row, not a score. */
 const MAX_MISSES = 999

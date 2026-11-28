@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex'
 import { Check, ChevronDown, ChevronRight, ChevronUp, Lock, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import { EXERCISE_TEXT, QUIZ_GROUPS, QUIZ_TYPES, SHOWN_TYPES, exercisesOf, isQuizType, type QuizGroup, type QuizType } from '~/lib/skat/tricks/exercises'
+import { EXERCISE_TEXT, LADDER_EXERCISES, QUIZ_GROUPS, QUIZ_TYPES, SHOWN_TYPES, exercisesOf, isLadderType, isQuizType, type QuizGroup, type QuizType } from '~/lib/skat/tricks/exercises'
 import { LADDER_FREE } from '~/lib/skat/tricks/exercises/ladder'
 import type { ExerciseType } from '~/lib/skat/tricks/exercises/types'
 import { useLadder } from '~/lib/skat/tricks/ladder-progress'
@@ -35,8 +35,9 @@ import { linkLook } from './ui'
  * for a guest, the steps that need an account carry a lock (SKATGO-109). The record is the account's, or for
  * a guest this browser's (ladder-progress.ts), applied after mount.
  */
-/** The kinds with a card of their own: the open-card endgames and Lock in the win; the rest are the Quiz's. */
-const BIG = SHOWN_TYPES.filter((t) => !isQuizType(t))
+/** The kinds with a card of their own: the open-card endgames (the three asked as questions in their grid since
+ *  SKATGO-253) and Lock in the win; the rest are the Quiz's. */
+const BIG = SHOWN_TYPES.filter((t) => !isQuizType(t) && t !== 'endspiel')
 const QUIZ_COUNT = QUIZ_TYPES.reduce((n, t) => n + exercisesOf(t).length, 0)
 type CardKey = ExerciseType | 'quiz'
 /** The Quiz's groups' names: a deal's stages as the human took them (「叫牌、扣牌、打牌、记牌、Null」). */
@@ -56,7 +57,8 @@ export function TricksPage() {
     else if (isQuizType(hash)) {
       setOpen(new Set(['quiz']))
       setTarget(hash)
-    } else if ((SHOWN_TYPES as readonly string[]).includes(hash)) setOpen(new Set([hash as ExerciseType]))
+    } else if (isLadderType(hash)) setOpen(new Set(['offenes-endspiel']))
+    else if ((SHOWN_TYPES as readonly string[]).includes(hash)) setOpen(new Set([hash as ExerciseType]))
   }, [])
   useEffect(() => {
     if (target) document.getElementById(target)?.scrollIntoView({ block: 'start' })
@@ -95,7 +97,7 @@ export function TricksPage() {
           </li>
           {BIG.map((type, i) => {
             const isOpen = open.has(type)
-            const exercises = exercisesOf(type)
+            const exercises = type === 'offenes-endspiel' ? LADDER_EXERCISES : exercisesOf(type)
             // The kind with a record and the account from the third on (SKATGO-109; the open-card endgames since SKATGO-110).
             const ladder = type === 'offenes-endspiel'
             const Chevron = isOpen ? ChevronUp : ChevronDown
@@ -124,7 +126,7 @@ export function TricksPage() {
                   </summary>
                   {/* The open-card endgames open to their levels (SKATGO-111), a card like every kind (SKATGO-119, the
                       human: 「这个要可折叠，像其他题一样，它作为第一类练习题」). */}
-                  {ladder ? <Levels type={type} steps={steps} account={account} /> : <Tasks types={[type]} kicker="number" />}
+                  {ladder ? <Levels steps={steps} account={account} /> : <Tasks types={[type]} kicker="number" />}
                 </details>
               </li>
             )
@@ -137,16 +139,17 @@ export function TricksPage() {
               open={quizOpen}
               onToggle={(e) => toggle('quiz', e.currentTarget.open)}
               data-testid="tricks-quiz"
-              {...stylex.props(styles.card, quizOpen && styles.cardOpen)}
+              {...stylex.props(styles.card, styles.cardFeatured, styles.ringOrange, !quizOpen && styles.toneOrange)}
             >
-              <summary data-testid="tricks-quiz-head" {...stylex.props(styles.summary)}>
-                <span aria-hidden="true" {...stylex.props(typography.smallBold, styles.number)}>{BIG.length + 2}</span>
+              {/* In the course's orange (the human: 「最后一张卡片，也加个颜色」), as the two before it wear theirs. */}
+              <summary data-testid="tricks-quiz-head" data-tone="orange" {...stylex.props(styles.summary, styles.toneOrange)}>
+                <span aria-hidden="true" {...stylex.props(typography.smallBold, styles.number, styles.numberOnOrange)}>{BIG.length + 2}</span>
                 <span {...stylex.props(styles.heading)}>
-                  <span {...stylex.props(typography.optionTitle, styles.optionTitle)}>{m.tricks_quiz_title()}</span>
-                  <span {...stylex.props(typography.optionDesc, styles.optionDesc)}>{m.tricks_quiz_blurb()}</span>
+                  <span {...stylex.props(typography.optionTitle, styles.optionTitle, styles.onTone)}>{m.tricks_quiz_title()}</span>
+                  <span {...stylex.props(typography.optionDesc, styles.optionDesc, styles.onToneSoft)}>{m.tricks_quiz_blurb()}</span>
                 </span>
-                <span data-testid="tricks-quiz-count" {...stylex.props(typography.meta, styles.count, styles.countShown)}>{m.tricks_hub_count({ n: QUIZ_COUNT })}</span>
-                <span {...stylex.props(styles.chevron)}>
+                <span data-testid="tricks-quiz-count" {...stylex.props(typography.meta, styles.count, styles.countShown, styles.onToneSoft)}>{m.tricks_hub_count({ n: QUIZ_COUNT })}</span>
+                <span {...stylex.props(styles.chevron, styles.onTone)}>
                   <QuizChevron aria-hidden="true" size={icon.inline} strokeWidth={icon.outline} />
                 </span>
               </summary>
@@ -203,8 +206,8 @@ function Tasks({ types, kicker }: { types: readonly ExerciseType[]; kicker: 'num
  * square per puzzle — solved, missed and not yet solved, next, or locked for a guest, with its wrong answers counted in
  * its corner (SKATGO-109: 「要记下来哪题错了」) — and one button to the next.
  */
-function Levels({ type, steps, account }: { type: ExerciseType; steps: ReturnType<typeof useLadder>['steps']; account: string | null | undefined }) {
-  const exercises = exercisesOf(type)
+function Levels({ steps, account }: { steps: ReturnType<typeof useLadder>['steps']; account: string | null | undefined }) {
+  const exercises = LADDER_EXERCISES
   const next = exercises.find((e) => !steps[e.id]?.solved) ?? exercises[0]
   return (
     <div data-testid="tricks-levels" {...stylex.props(styles.levels)}>
@@ -332,6 +335,10 @@ const styles = stylex.create({
   // navy, the open-card endgames in the action green; their words white, their number white with the colour's digit.
   toneNavy: { backgroundColor: color.tileNavy },
   toneGreen: { backgroundColor: color.tileGreen },
+  // The Skat Quiz in the course's orange (SKATGO-253).
+  toneOrange: { backgroundColor: color.tileOrange },
+  ringOrange: { borderColor: color.tileOrange },
+  numberOnOrange: { backgroundColor: color.surface, color: color.tileOrange },
   onTone: { color: color.onColor },
   onToneSoft: { color: color.onColorSoft },
   numberOnNavy: { backgroundColor: color.surface, color: color.tileNavy },

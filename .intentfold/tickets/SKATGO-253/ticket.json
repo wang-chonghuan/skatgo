@@ -1,7 +1,7 @@
 {
   "ticket": "SKATGO-253",
   "mode": "autonomous",
-  "stage": "handoff-ready",
+  "stage": "handed-off",
   "finish": "review",
   "worktree": "/Users/yong/work/skatgo-ws/skatgo--SKATGO-253",
   "branch": "SKATGO-253-skat-quiz",

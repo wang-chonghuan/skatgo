@@ -8,7 +8,7 @@ import { track } from '~/lib/analytics'
 import { type Card, sortHand } from '~/lib/skat/cards'
 import { cardLabel, contractName, roleName, suitName } from '~/lib/skat/i18n'
 import type { CardRow, ChoiceStep, PickStep, PlayStep } from '~/lib/skat/lessons/types'
-import { EXERCISE_TEXT, exerciseById, exercisesOf, nextExercise } from '~/lib/skat/tricks/exercises'
+import { EXERCISE_TEXT, LADDER_EXERCISES, exerciseById, exercisesOf, isLadderType, nextExercise } from '~/lib/skat/tricks/exercises'
 import type { Endgame } from '~/lib/skat/tricks/exercises/endgame'
 import { LADDER_FREE } from '~/lib/skat/tricks/exercises/ladder'
 import type { Exercise, ExerciseText, Option, ShownRow, Situation, Who } from '~/lib/skat/tricks/exercises/types'
@@ -55,16 +55,17 @@ function ExerciseView({ id }: { id: string }) {
   const locale = getLocale()
   const text = EXERCISE_TEXT[locale]
   const words = text.exercises[exercise.id]
-  const siblings = exercisesOf(exercise.type)
+  // The open-card endgames' card is one grid, its 23 numbered through (SKATGO-253); every other kind counts its own.
+  const record = isLadderType(exercise.type)
+  const siblings = record ? LADDER_EXERCISES : exercisesOf(exercise.type)
   const n = siblings.findIndex((e) => e.id === exercise.id) + 1
   // The exercises the site shows are recorded and, from the third on, need an account (SKATGO-109; since SKATGO-110
-  // the open-card endgames).
-  const record = exercise.type === 'offenes-endspiel'
+  // the open-card endgames, since SKATGO-253 with the three asked as questions).
   // The human: 「前2题不登录可以做，第三题必须登录才可以做」.
   const locked = record && n > LADDER_FREE
   // The ladder climbs within itself (SKATGO-108): after its last step, back to the list.
   const after = nextExercise(exercise.id)
-  const following = record && after?.type !== exercise.type ? undefined : after
+  const following = record && !isLadderType(after?.type ?? '') ? undefined : after
   const callbacks = {
     once: true,
     onSolved: () => {
@@ -111,7 +112,7 @@ function ExerciseView({ id }: { id: string }) {
     <div data-testid="tricks-exercise" data-exercise={exercise.id} data-result={result ?? ''} {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.column)}>
         <nav {...stylex.props(styles.top)}>
-          <Link to="/skat-tricks" hash={exercise.type} data-testid="tricks-exercise-back" {...linkLook('quiet', 'sm')}>
+          <Link to="/skat-tricks" hash={record ? 'offenes-endspiel' : exercise.type} data-testid="tricks-exercise-back" {...linkLook('quiet', 'sm')}>
             <span {...stylex.props(styles.backInner)}>
               <ChevronLeft aria-hidden="true" size={icon.inline} strokeWidth={icon.outline} />
               {m.tricks_ex_back()}

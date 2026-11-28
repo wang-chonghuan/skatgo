@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { type Card, cardId, fullDeck, legalPlays, pointsOf as cardPoints, sameCard, trickWinnerIndex } from '../../cards'
 import { locales } from '~/paraglide/runtime'
-import { EXERCISE_TEXT, EXERCISE_TYPES, EXERCISES, SHOWN_TYPES, exerciseById } from '.'
+import { EXERCISE_TEXT, EXERCISE_TYPES, EXERCISES, LADDER_EXERCISES, QUIZ_GROUPS, QUIZ_TYPES, SHOWN_TYPES, exerciseById, nextExercise } from '.'
 import { ENDGAMES_STORED } from './endgames.data'
 import { readEndgame, recordOf, solveEndgame } from './endgame'
 import { type OpenNode, readOpen, recordOfOpen, solveOpen } from './open'
@@ -158,10 +158,19 @@ describe('the Skat-Tricks exercises', () => {
   })
 
   describe('the open-card endgames (SKATGO-110)', () => {
-    it('come first; every other kind is shown again (SKATGO-119)', () => {
-      expect(SHOWN_TYPES).toEqual(EXERCISE_TYPES)
-      expect(SHOWN_TYPES[0]).toBe('offenes-endspiel')
+    it('come first, the three asked as questions in their grid; every other kind is shown again (SKATGO-119), the rest of three as the Skat Quiz (SKATGO-253)', () => {
+      expect([...SHOWN_TYPES].sort()).toEqual([...EXERCISE_TYPES].sort())
+      expect(SHOWN_TYPES.slice(0, 3)).toEqual(['offenes-endspiel', 'endspiel', 'sieg-sichern'])
+      expect(SHOWN_TYPES.slice(3)).toEqual([...QUIZ_TYPES])
+      expect(LADDER_EXERCISES.map((e) => e.id)).toEqual([...Array.from({ length: 20 }, (_, i) => `offenes-endspiel-${i + 1}`), 'endspiel-1', 'endspiel-2', 'endspiel-3'])
+      expect(nextExercise('offenes-endspiel-20')?.id).toBe('endspiel-1')
+      for (const type of QUIZ_TYPES) expect(EXERCISES.filter((e) => e.type === type), type).toHaveLength(3)
+      expect(QUIZ_TYPES).toHaveLength(11)
+      // Five groups by a deal's stages (「叫牌、扣牌、打牌、记牌、Null」).
+      expect(QUIZ_GROUPS.map((g) => g.group)).toEqual(['bidding', 'skat', 'play', 'counting', 'null'])
       for (const e of EXERCISES) expect(exerciseById(e.id), e.id).toBeTruthy()
+      // "Next" walks the page's order: from a Quiz kind's third exercise to the first of the next kind shown.
+      for (const [i, type] of QUIZ_TYPES.entries()) expect(nextExercise(`${type}-3`)?.id, type).toBe(QUIZ_TYPES[i + 1] ? `${QUIZ_TYPES[i + 1]}-1` : undefined)
     })
     it('twenty, three to five tricks to go, declarer and defender both', () => {
       const all = OPEN_STORED.map(readOpen)

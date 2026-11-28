@@ -60,14 +60,15 @@ test('a stored deal turned to another dealer: every hand goes round with its bid
 test('the strongest hand by the tier\'s share: one person its share, two and three people each at most it and 1 / people', () => {
   const random = seeded(252)
   const holds = (row: (typeof rows)[number], seat: Seat, dealer: Seat) => row.strongest !== null && roleOf(row.strongest, row.dealer) === roleOf(seat, dealer)
+  // 8000 draws a case: seven tiers' comparisons at 2000 each would stray past the 4-point bounds by chance alone.
   const sample = (people: Seat[], strongest: number) => {
     const got = people.map(() => 0)
-    for (let i = 0; i < 2000; i++) {
+    for (let i = 0; i < 8000; i++) {
       const dealer = Math.floor(random() * 3) as Seat
       const row = chooseDeal(rows, people, dealer, strongest, random)
       people.forEach((seat, k) => { if (holds(row, seat, dealer)) got[k]++ })
     }
-    return got.map((n) => n / 2000)
+    return got.map((n) => n / 8000)
   }
   // Every tier, from the tuning table (SKATGO-252): 50, 47, 44, 41, 39, 37 and 30 % from Bronze to Legend.
   assert.deepEqual(TIERS.map((_, tier) => tuningOf(tier).strongest), [0.5, 0.47, 0.44, 0.41, 0.39, 0.37, 0.3])

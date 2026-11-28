@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { AWAY_MS, CHECKIN_COINS, COINS_MAX, FEES, LEGEND, PROMOTE_AT, RELEGATE_AT, START_AT, TIERS, dealOutcome, dealPoints, forfeitPoints, leftOutcome, standingAfter } from './league'
 import { seegerFabian } from './tournament'
 
-// The League's numbers: six tiers and their fees per deal; per deal the seat's Seeger-Fabian score minus the average of the
+// The League's numbers: seven tiers and their fees per deal; per deal the seat's Seeger-Fabian score minus the average of the
 // other two seats' (SKATGO-216), adding up to 0 at a table; each tier from 1000 (SKATGO-238), up at 2000 (SKATGO-237) and down at 0, the new tier
 // from 1000 again, the same in every tier (SKATGO-219), Bronze stopping at 0, no promotion from Legend. A deal not seen to its end (SKATGO-206) is lost for the one who left; away a minute counts as
 // leaving.
@@ -13,9 +13,9 @@ const sf = (declarer: 0 | 1 | 2, won: boolean, value: number) =>
   seegerFabian({ phase: 'done', declarer, result: { won, value } as never })
 
 describe('the League', () => {
-  it('has six tiers, Bronze to Legend, and their fees per deal', () => {
-    expect(TIERS).toEqual(['bronze', 'silver', 'gold', 'platinum', 'diamond', 'legend'])
-    expect(FEES).toEqual([4, 4, 5, 5, 6, 6])
+  it('has seven tiers, Bronze to Legend with Ruby under Diamond, and their fees per deal', () => {
+    expect(TIERS).toEqual(['bronze', 'silver', 'gold', 'platinum', 'ruby', 'diamond', 'legend'])
+    expect(FEES).toEqual([4, 4, 5, 5, 6, 6, 6])
     expect(AWAY_MS).toBe(60_000)
     expect([CHECKIN_COINS, COINS_MAX]).toEqual([100, 200])
     expect([START_AT, PROMOTE_AT, RELEGATE_AT]).toEqual([1000, 2000, 0])
@@ -80,6 +80,15 @@ describe('the League', () => {
     // Every tier but Legend goes up at 2000, every tier but Bronze down at 0, the new one from 1000.
     for (let tier = 0; tier < LEGEND; tier++) expect(standingAfter({ tier, points: 1999 }, 1)).toEqual({ tier: tier + 1, points: 1000, moved: 1 })
     for (let tier = 1; tier <= LEGEND; tier++) expect(standingAfter({ tier, points: 1 }, -1)).toEqual({ tier: tier - 1, points: 1000, moved: -1 })
+  })
+
+  it('has Ruby between Platinum and Diamond, on the same lines (SKATGO-252)', () => {
+    const [platinum, ruby, diamond] = (['platinum', 'ruby', 'diamond'] as const).map((t) => TIERS.indexOf(t))
+    expect([platinum + 1, ruby + 1]).toEqual([ruby, diamond])
+    expect(standingAfter({ tier: platinum, points: 1950 }, 86)).toEqual({ tier: ruby, points: 1000, moved: 1 })
+    expect(standingAfter({ tier: ruby, points: 1950 }, 86)).toEqual({ tier: diamond, points: 1000, moved: 1 })
+    expect(standingAfter({ tier: ruby, points: 40 }, -43)).toEqual({ tier: platinum, points: 1000, moved: -1 })
+    expect(standingAfter({ tier: diamond, points: 40 }, -43)).toEqual({ tier: ruby, points: 1000, moved: -1 })
   })
 
   it('never relegates from Bronze, never promotes from Legend', () => {

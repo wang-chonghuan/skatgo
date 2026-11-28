@@ -69,7 +69,7 @@ export const SITES: Site[] = [
       opponents: cell('Zwei Computer-Gegner, jederzeit bereit; in der Liga auch Menschen', 'Two computer opponents, ready any time; people too in the League', 'Computer; Liga: Menschen', 'Computer; League: people'),
       platforms: cell('Im Browser auf Handy, Tablet und PC, ohne Download und ohne Konto', 'In the browser on phone, tablet and PC, no download', 'Browser, ohne Konto', 'Browser, no account'),
       rules: cell('Internationale Skatordnung', 'International Skat Order', 'ISkO', 'ISkO'),
-      compete: cell('Jeden Tag ein Turnier mit denselben Karten für alle, dazu eine Liga mit sechs Stufen', 'A daily tournament with the same cards for everyone, and a League with six tiers', 'Tagesturnier, Liga', 'Daily tournament, League'),
+      compete: cell('Jeden Tag ein Turnier mit denselben Karten für alle, dazu eine Liga mit sieben Stufen', 'A daily tournament with the same cards for everyone, and a League with seven tiers', 'Tagesturnier, Liga', 'Daily tournament, League'),
       learn: cell('Kurs mit elf Lektionen, 150 Reizaufgaben, 20 Endspiele', 'A course of eleven lessons, 150 bidding exercises, 20 endgames', 'Kurs, 170 Aufgaben', 'Course, 170 exercises'),
     },
     highlights: [],

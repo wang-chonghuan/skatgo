@@ -194,7 +194,7 @@ export class Store {
         -- every answer to the questions before goes.
         DELETE FROM bidding_answers WHERE question NOT LIKE 'v2-%';
         -- The League (SKATGO-204): an account's coins, from a check-in on the first open of each Berlin day, its tier (0
-        -- Bronze … 5 Legend) and its league points in that tier.
+        -- Bronze … 6 Legend since SKATGO-252, 5 before) and its league points in that tier.
         CREATE TABLE IF NOT EXISTS league_players (
           player text PRIMARY KEY CHECK (player LIKE 'user:%'), coins integer NOT NULL DEFAULT 0 CHECK (coins >= 0),
           tier smallint NOT NULL DEFAULT 0 CHECK (tier BETWEEN 0 AND 5), points integer NOT NULL DEFAULT 0,
@@ -258,6 +258,17 @@ export class Store {
         CREATE TABLE IF NOT EXISTS league_seen (
           player text NOT NULL, pool text NOT NULL, pool_id integer NOT NULL, PRIMARY KEY (player, pool, pool_id)
         );
+        -- SKATGO-252 puts Ruby between Platinum and Diamond (seven tiers): a row counted in six (tiers 6) at Diamond (4) or
+        -- Legend (5) moves up one, to where that tier stands now, points and coins kept — once, the account's row and each
+        -- sitting's; every row then counts in seven, and a new one does.
+        ALTER TABLE league_players DROP CONSTRAINT IF EXISTS league_players_tier_check;
+        ALTER TABLE league_players ADD COLUMN IF NOT EXISTS tiers smallint NOT NULL DEFAULT 6;
+        UPDATE league_players SET tier = CASE WHEN tier >= 4 THEN tier + 1 ELSE tier END, tiers = 7 WHERE tiers = 6;
+        ALTER TABLE league_players ALTER COLUMN tiers SET DEFAULT 7;
+        ALTER TABLE league_players ADD CONSTRAINT league_players_tier_check CHECK (tier BETWEEN 0 AND 6);
+        ALTER TABLE league_matches ADD COLUMN IF NOT EXISTS tiers smallint NOT NULL DEFAULT 6;
+        UPDATE league_matches SET tier = CASE WHEN tier >= 4 THEN tier + 1 ELSE tier END, tiers = 7 WHERE tiers = 6;
+        ALTER TABLE league_matches ALTER COLUMN tiers SET DEFAULT 7;
         -- SKATGO-163 made tables rooms with a number, every seat an account's: the tables of before (schema 2, seats
         -- held by browser tokens) end here; the deploy backs them up first.
         DELETE FROM multiplayer_rooms WHERE snapshot->>'schema' = '2';

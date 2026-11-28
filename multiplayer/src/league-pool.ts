@@ -7,22 +7,20 @@ import { deckOf, poolPlan, type PoolEntry } from './free'
 import { Rejected, secureDeck, type PoolDeal } from './model'
 import type { Policy } from './skatzero/policy'
 import type { Store } from './store'
+import { tuningOf } from './league-tuning'
 
 // The League's cards (SKATGO-251, the human: 「必须随机出牌」, 「每天预先生成好一套，放到db，今天都从这个池子里取」, 「你随机出牌后，
 // 把分数高的一套，按更高的概率给真人玩家」): each Berlin day has its own pool of freshly shuffled deals, worked out the day
 // before by the leader with every seat's SkatZero bidding (about 35–40 s a deal in production, so never on request), and
 // a League deal is drawn from today's — never one its people have had. The deal is chosen so each person at the table
-// holds its strongest hand (the one SkatZero's bidding would win the auction with) half the deals, people at one table
-// sharing it evenly. Free play and private tables keep free play's pool.
+// holds its strongest hand (the one SkatZero's bidding would win the auction with) in the tier's share of the deals
+// (`league-tuning.ts`, SKATGO-252: half in Bronze, less up the tiers), people at one table sharing it evenly. Free play
+// and private tables keep free play's pool.
 
 const DAY_MS = 24 * 60 * 60 * 1000
 /** Deals in a day's pool: nearly three times the busiest League day so far (117) and six times the most one account
  *  played in a day (46). `LEAGUE_POOL_DEALS` sets another, for the tests. */
 export const LEAGUE_POOL_DEALS = Number(process.env.LEAGUE_POOL_DEALS ?? 300)
-/** The share of deals in which a person alone at the table holds the strongest hand (it is about a third by chance);
- *  with more people each has min(this, 1 / people). */
-export const STRONGEST_SHARE = 1 / 2
-
 /** A day's pool, as a League deal names it. */
 export const poolName = (day: string) => `league@${day}`
 export const isLeaguePool = (name: string) => /^league@\d{4}-\d{2}-\d{2}$/.test(name)
@@ -99,12 +97,13 @@ export function turned(d: PoolEntry, dealer: Seat): PoolEntry {
 
 /**
  * Which of `rows` to deal with `dealer` to a table whose people sit at `people` (SKATGO-251): each person is the one
- * meant to hold the strongest hand with chance min(STRONGEST_SHARE, 1 / people) — a deal whose strongest hand sits in
- * the position their seat has under this dealer; a person alone, not meant to, gets a deal whose strongest hand is not
- * in their position. When no deal fits, any. `random` gives a number in [0, 1).
+ * meant to hold the strongest hand with chance min(`strongest`, 1 / people) — `strongest` the tier's share
+ * (`league-tuning.ts`, SKATGO-252), about a third being chance — a deal whose strongest hand sits in the position their
+ * seat has under this dealer; a person alone, not meant to, gets a deal whose strongest hand is not in their position.
+ * When no deal fits, any. `random` gives a number in [0, 1).
  */
-export function chooseDeal<T extends { dealer: Seat; strongest: Seat | null }>(rows: readonly T[], people: readonly Seat[], dealer: Seat, random: () => number): T {
-  const share = Math.min(STRONGEST_SHARE, 1 / people.length)
+export function chooseDeal<T extends { dealer: Seat; strongest: Seat | null }>(rows: readonly T[], people: readonly Seat[], dealer: Seat, strongest: number, random: () => number): T {
+  const share = Math.min(strongest, 1 / people.length)
   const r = random()
   const target = people[Math.floor(r / share)] as Seat | undefined
   const holds = (row: T, seat: Seat) => row.strongest !== null && roleOf(row.strongest, row.dealer) === roleOf(seat, dealer)
@@ -115,10 +114,11 @@ export function chooseDeal<T extends { dealer: Seat; strongest: Seat | null }>(r
 
 const secureRandom = () => randomInt(2 ** 32) / 2 ** 32
 
-/** The League's next deal for a table with `dealer` dealing (SKATGO-251): from today's pool — and yesterday's while today's
- *  is not complete — none its people (`people`: seat and account) have been dealt, chosen by `chooseDeal`, marked dealt to
- *  each of them. No deal left for them: `not_ready`, the table waiting for the next one to be made. */
-export async function leagueDealFor(c: pg.PoolClient, people: { seat: Seat; account: string }[], dealer: Seat, now = Date.now()): Promise<PoolDeal> {
+/** The League's next deal for a table of `tier` with `dealer` dealing (SKATGO-251): from today's pool — and yesterday's
+ *  while today's is not complete — none its people (`people`: seat and account) have been dealt, chosen by `chooseDeal` with
+ *  the tier's share (SKATGO-252), marked dealt to each of them. No deal left for them: `not_ready`, the table waiting for the
+ *  next one to be made. */
+export async function leagueDealFor(c: pg.PoolClient, people: { seat: Seat; account: string }[], dealer: Seat, tier: number, now = Date.now()): Promise<PoolDeal> {
   const today = dayOf(now)
   const accounts = people.map((p) => p.account)
   const { rows } = await c.query(
@@ -127,7 +127,7 @@ export async function leagueDealFor(c: pg.PoolClient, people: { seat: Seat; acco
         AND NOT EXISTS (SELECT 1 FROM league_seen s WHERE s.player = ANY($4) AND s.pool = 'league@' || p.day AND s.pool_id = p.n)`,
     [today, dayOf(now - DAY_MS), LEAGUE_POOL_DEALS, accounts])
   if (!rows.length) throw new Rejected('not_ready')
-  const row = chooseDeal(rows as PoolRow[], people.map((p) => p.seat), dealer, secureRandom)
+  const row = chooseDeal(rows as PoolRow[], people.map((p) => p.seat), dealer, tuningOf(tier).strongest, secureRandom)
   for (const account of accounts) {
     await c.query('INSERT INTO league_seen (player, pool, pool_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [account, poolName(row.day), row.n])
   }

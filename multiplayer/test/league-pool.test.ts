@@ -5,7 +5,7 @@ import pg from 'pg'
 import { deal, roleOf, type Seat } from '../../app/src/lib/skat/game'
 
 // The League's daily pools (SKATGO-251), dealing only — no deal is played: which seat holds the strongest hand, a stored
-// deal turned to any dealer, the strongest hand's share for one, two and three people, an account never dealt the same
+// deal turned to any dealer, the strongest hand's share for one, two and three people in every tier (SKATGO-252), an account never dealt the same
 // deal twice, and yesterday's pool while today's is not complete.
 
 // A small pool, so "complete" is reachable in the test; set before the module reads it.
@@ -15,6 +15,8 @@ const { deckOf, loadPool } = await import('../src/free')
 const { dayOf } = await import('../src/daily')
 const { Store } = await import('../src/store')
 const { raw } = await import('../src/computers')
+const { tuningOf } = await import('../src/league-tuning')
+const { TIERS } = await import('../../app/src/lib/skat/league')
 
 const free = await loadPool(new URL('../skatzero/', import.meta.url), { odds: false })
 const bids = (d: (typeof free.deals)[number]) => [0, 1, 2].map((s) => d.computers[String(s) as '0'].maxBid)
@@ -55,25 +57,30 @@ test('a stored deal turned to another dealer: every hand goes round with its bid
   }
 })
 
-test('the strongest hand goes to one person half the deals, to each of two half, to each of three a third', () => {
-  const random = seeded(251)
+test('the strongest hand by the tier\'s share: one person its share, two and three people each at most it and 1 / people', () => {
+  const random = seeded(252)
   const holds = (row: (typeof rows)[number], seat: Seat, dealer: Seat) => row.strongest !== null && roleOf(row.strongest, row.dealer) === roleOf(seat, dealer)
-  const share = (people: Seat[]) => {
+  const sample = (people: Seat[], strongest: number) => {
     const got = people.map(() => 0)
     for (let i = 0; i < 2000; i++) {
       const dealer = Math.floor(random() * 3) as Seat
-      const row = chooseDeal(rows, people, dealer, random)
+      const row = chooseDeal(rows, people, dealer, strongest, random)
       people.forEach((seat, k) => { if (holds(row, seat, dealer)) got[k]++ })
     }
     return got.map((n) => n / 2000)
   }
-  const [one] = share([1])
-  assert(one >= 0.46 && one <= 0.54, `one person ${one}`)
-  const two = share([0, 2])
-  for (const x of two) assert(x >= 0.46 && x <= 0.54, `two people ${two}`)
-  const three = share([0, 1, 2])
-  for (const x of three) assert(x >= 0.29 && x <= 0.37, `three people ${three}`)
-  for (const xs of [two, three]) assert(Math.max(...xs) - Math.min(...xs) <= 0.04, `apart ${xs}`)
+  // Every tier, from the tuning table (SKATGO-252): 50, 47, 44, 41, 39, 37 and 30 % from Bronze to Legend.
+  assert.deepEqual(TIERS.map((_, tier) => tuningOf(tier).strongest), [0.5, 0.47, 0.44, 0.41, 0.39, 0.37, 0.3])
+  for (const [tier, name] of TIERS.entries()) {
+    const want = tuningOf(tier).strongest
+    const [one] = sample([1], want)
+    assert(Math.abs(one - want) <= 0.04, `${name}: one person ${one}, want ${want}`)
+    const two = sample([0, 2], want)
+    for (const x of two) assert(Math.abs(x - Math.min(want, 1 / 2)) <= 0.04, `${name}: two people ${two}`)
+    const three = sample([0, 1, 2], want)
+    for (const x of three) assert(x <= Math.min(want, 1 / 3) + 0.04 && x >= Math.min(want, 1 / 3) - 0.04, `${name}: three people ${three}`)
+    for (const xs of [two, three]) assert(Math.max(...xs) - Math.min(...xs) <= 0.04, `${name}: apart ${xs}`)
+  }
 })
 
 test('dealt from the pool: never the same deal twice; yesterday\'s while today\'s is not complete; none left waits', { timeout: 60_000 }, async () => {
@@ -109,7 +116,7 @@ test('dealt from the pool: never the same deal twice; yesterday\'s while today\'
         throw e
       } finally { c.release() }
     }
-    const dealTo = (account: string, seat: Seat = 0, dealer: Seat = 2) => inTransaction((c) => leagueDealFor(c, [{ seat, account }], dealer, now))
+    const dealTo = (account: string, seat: Seat = 0, dealer: Seat = 2) => inTransaction((c) => leagueDealFor(c, [{ seat, account }], dealer, 0, now))
 
     // Today's pool not there yet: yesterday's complete one, each deal once for an account, then none — the table waits.
     await put(yesterday, 0, 12)
@@ -141,7 +148,7 @@ test('dealt from the pool: never the same deal twice; yesterday\'s while today\'
     await assert.rejects(dealTo('user:c'), /not_ready/)
 
     // Two people at a table: neither is dealt a deal either has had.
-    const both = await inTransaction((c) => leagueDealFor(c, [{ seat: 0, account: 'user:c' }, { seat: 1, account: 'user:d' }], 0, now)).catch((e) => e)
+    const both = await inTransaction((c) => leagueDealFor(c, [{ seat: 0, account: 'user:c' }, { seat: 1, account: 'user:d' }], 0, 0, now)).catch((e) => e)
     assert.match(String(both), /not_ready/)
 
     const { rows: twice } = await store.pool.query('SELECT player, pool, pool_id, count(*) FROM league_seen GROUP BY 1, 2, 3 HAVING count(*) > 1')

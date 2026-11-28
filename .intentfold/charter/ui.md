@@ -619,20 +619,22 @@ Recurring patterns — reuse them rather than inventing a neighbour:
   link line (`appLink`, lucide's chevron after it) closed until tapped (the human: 「改成一个折叠卡片，默认折叠……必须精简，要
   考虑到大部分玩家没耐心。可以用bullets」, 「用蓝色链接字就行，不用单独做大卡片」, then 「放到页面标题的下面得了，别放那个卡片里
   了」), opening four short bullets (`appText`, `navy`): the tiers, each deal's points, up and down, the coins. Under the
-  card "Ligen" (`optionTitle`, on the page): the six as a row of picture cards that scrolls sideways
+  card "Ligen" (`optionTitle`, on the page): the seven as a row of picture cards that scrolls sideways
   (the human: 「tiers最好做成横向滚动的carousel，然后玩家当前位于的段位在最左侧。要用彩色卡片，背景是档位的图片」) — Bronze to
   Legend, each card snapping to the left edge, the player's own scrolled there on opening and tagged "You"; a card is
   `dims.tierCard` wide (the next one showing at the edge) in `homeCard`'s shape, `radii.tile`, `elev.option`, its own
   flat picture edge to edge (`public/league/v2/<tier>.webp`, its sparkles and its own deep colour, and the same emblem as
   the tier's badge — SKATGO-213, the human: 「tiers的卡片上的图标你忘了改了」: the medal three times — Gold's ribbon a deep crimson, both on the card and on its badge, since the red
-  vanished on the orange card (「gold的不行，那个红色带子在橙色背景上看不清」) — the teal shield, the darker
-  diamond, the glowing orange cup), the tier's name (`homeCardTitle`) and its fee (`appText`, `onColorSoft`) white at its bottom left; then, once
+  vanished on the orange card (「gold的不行，那个红色带子在橙色背景上看不清」) — the teal shield, Ruby's gem — the diamond's
+  drawing in ruby red on a deep wine ground, its sparkles white (SKATGO-252, a shape shared as the medals share theirs) — the
+  darker diamond, the glowing orange cup), the tier's name (`homeCardTitle`) and its fee (`appText`, `onColorSoft`) white at its bottom left; then, once
   anyone has played, "Liga-Rangliste" (SKATGO-206, the human: 「这个榜单就放在liga页面下方，每个人名旁边都要有一个联赛的logo，
   最右边是分数。最左边是总排名」) as the XP board's rows — the rank at the left, the tier's badge (`public/league/v2/badge/<tier>.webp` — a changed picture goes into a new folder, since the
   service worker shows a device's kept copy first, SKATGO-213 —
   `dims.badge`: the emblem alone, off its colour and without the sparkles, no corners — SKATGO-212, the human: 「金银铜都要铜牌的那个样式，
   就是颜色变了，然后传奇用奖杯，钻石稍微深一点颜色」: Bronze, Silver and Gold the bronze picture's ribboned star medal in its own
-  metal, Platinum the shield in the tier's own teal with a white star (「铂金不好看，和银色也重叠了」), Diamond the diamond a shade darker, Legend the gold picture's cup in orange with a shine on its bowl and a soft orange glow
+  metal, Platinum the shield in the tier's own teal with a white star (「铂金不好看，和银色也重叠了」), Ruby the diamond's gem in ruby
+  red (SKATGO-252), Diamond the diamond a shade darker, Legend the gold picture's cup in orange with a shine on its bowl and a soft orange glow
   behind it, the cup at 90% to leave the glow room (「奖杯能换颜色吗，比如橙色带光的效果的？」, then 「b，稍微大点」)) by the name, the points at the right — the
   player's own row marked; the first 100, and the player's own row after a "…" when it is further down. A League table (`/league/play`) is a full-screen table as a private one,
   its board "Spiel n", its top right button the way out, whose "Tisch verlassen" leaves the table (the deal on it played out
@@ -648,7 +650,7 @@ Recurring patterns — reuse them rather than inventing a neighbour:
   page in the table's place in the browser's history, and a table address with no table to come to — closed, left, or
   opened on another device — goes straight to the League page the same way, with no "table closed" page (SKATGO-209, the
   human: 「点返回按钮，跳到 this table has closed. 页面……特别影响体验」). The League
-  card's button reads "Spielen · 5 Münzen pro Spiel" in Gold, the tiers' cards "4 / 4 / 5 / 5 / 6 / 6 Münzen pro Spiel" (SKATGO-240; 4 in each from SKATGO-235), the coins bullet one sentence, "Jeden Tag gibt es 100 gratis, sparen kannst du bis 200." (SKATGO-240, the human: 「文案不要啰嗦」), the bar runs from 0 to 2000 in every tier but Legend (SKATGO-237; 0 to 3000 from SKATGO-219, 0 to 2000 from SKATGO-217, −1000 to +1000 before, −20 to +30 before that), the board's points without a sign.
+  card's button reads "Spielen · 5 Münzen pro Spiel" in Gold, the tiers' cards "4 / 4 / 5 / 5 / 6 / 6 / 6 Münzen pro Spiel" (SKATGO-240, Ruby's since SKATGO-252; 4 in each from SKATGO-235), the coins bullet one sentence, "Jeden Tag gibt es 100 gratis, sparen kannst du bis 200." (SKATGO-240, the human: 「文案不要啰嗦」), the bar runs from 0 to 2000 in every tier but Legend (SKATGO-237; 0 to 3000 from SKATGO-219, 0 to 2000 from SKATGO-217, −1000 to +1000 before, −20 to +30 before that), the board's points without a sign.
 - **The tables** (`/play`, `/daily/play`, a private table, a League table since SKATGO-204, and an open-card endgame's page since SKATGO-111):
   the felt fills the screen and never scrolls;
   nothing to read sits below it, and none is a search entry page (noindex) — the human, SKATGO-69, for a

@@ -14,6 +14,7 @@ import { dayOf, nameOf } from './daily'
 import { faceOf } from '../../app/src/lib/forum'
 import { deckOf, plan, type Pool } from './free'
 import { isLeaguePool, leagueDealFor, leaguePoolDeal } from './league-pool'
+import { tuningOf } from './league-tuning'
 import { Rejected, TTL_MS, dealNext, secretEquals, type PoolDeal, type Slot, type Snapshot } from './model'
 import { MAX_POPULATION, population, type Persona } from './personas/config'
 import { strengthDecisions } from './personas/decisions'
@@ -27,8 +28,8 @@ import { leaveOtherTables } from './tables'
 // daily check-in, their tier and league points, and the table they sit at, paying their tier's fee for each deal. A sitting
 // is a room as a private table is (SKATGO-61/163: the same engine, the 30-second grace and the computer standing in,
 // restored after a restart), laid by the service: it waits MATCH_WAIT_MS for other people of the tier, then gives the empty
-// seats to personas of that tier's strength (SKATGO-180's Synthetic players, the weakest sixth in Bronze up to the strongest
-// in Legend). Each deal's moves are kept, so each person's review of it — their seat turned to seat 0, free play's review —
+// seats to personas of that tier's strength (SKATGO-180's Synthetic players, the weakest seventh in Bronze up to the
+// strongest in Legend, each keeping the tier's share of its card errors, `league-tuning.ts`). Each deal's moves are kept, so each person's review of it — their seat turned to seat 0, free play's review —
 // can be worked out after the room is gone, and counts for their XP and record as a free deal does. Each finished deal
 // moves each person's standing by how their side came out of it (SKATGO-205), once; the next deal is dealt to those who
 // stay and can pay, the others' seats going to personas, and with nobody left the sitting ends. The web's /api/league/* is the only client, behind the
@@ -43,13 +44,7 @@ const BUSY_MS = 30 * 60 * 1000
 /** How weak a persona's card play is: its strength policy's two card-error rates (skatgo-personas/2, the boards' since
  *  2026-11-11), or the legacy `mistake` for a persona without them. */
 export const weakness = (p: Persona) => (p.play.strength ? p.play.strength.declarerError + p.play.strength.defenderError : p.play.mistake)
-/** How much of its own card errors a persona keeps at each tier's table: all in Bronze, none in Legend, where it plays
- *  SkatZero's cards (the human: 「档位越高对手越强」, the ticket: 传奇档接近 SkatZero 的水平). Measured with the ticket's
- *  calibrate.mts (SKATGO-205, 1200 deals a tier): SkatZero in a seat earns +131 League points per 100 deals in Bronze and
- *  +50 in Legend; the median persona +73 in Bronze down to −44 in Legend. */
-export const TIER_ERRORS: readonly number[] = [1, 0.8, 0.6, 0.4, 0.2, 0]
-
-/** The personas weakest first, in six bands of equal size: a tier's opponents come from its band. */
+/** The personas weakest first, in a band of equal size per tier: a tier's opponents come from its band. */
 let bands: Persona[][] | null = null
 export function bandOf(tier: number): Persona[] {
   if (!bands) {
@@ -66,13 +61,18 @@ export function personaOf(id: string): Persona {
   if (!p) throw new ComputerFailed('persona_unknown')
   return p
 }
-/** How a persona plays its cards at a tier's table: its own strength policy, its card errors scaled by the tier
- *  (`TIER_ERRORS`); a persona without one, the legacy slips. Its bidding is the pool's plan, SkatZero's, as every seat's. */
+/** How a persona plays its cards at a tier's table: its own strength policy, keeping the tier's share of its card errors
+ *  (`errorsKept` in `league-tuning.ts`, SKATGO-252: all in Bronze, none in Legend, where it plays SkatZero's cards — the
+ *  human: 「档位越高对手越强」). Every part of a card's error is scaled — its error rates, its day's form and its weakness in a
+ *  Null — so at 0 nothing is left of it (before SKATGO-252 form and the Null weakness stayed whole). A persona without a
+ *  strength policy, the legacy slips. Its bidding is the pool's plan, SkatZero's, as every seat's. */
 export function leaguePolicy(base: Policy, p: Persona, tier: number, seed: string): Policy {
   const s = p.play.strength
   if (!s) return personaPolicy(base, p, seed)
-  const f = TIER_ERRORS[tier]
-  return strengthDecisions(base, { ...p, play: { ...p.play, strength: { ...s, declarerError: s.declarerError * f, defenderError: s.defenderError * f } } }, seed, []).policy
+  const f = tuningOf(tier).errorsKept
+  const play = { ...p.play, form: p.play.form * f, nullWeakness: p.play.nullWeakness * f,
+    strength: { ...s, declarerError: s.declarerError * f, defenderError: s.defenderError * f } }
+  return strengthDecisions(base, { ...p, play }, seed, []).policy
 }
 /** How a persona plays its seat's card now, seeded by the sitting, the deal and the moment so a retried turn chooses the
  *  same. */
@@ -258,7 +258,7 @@ export async function leagueDeal(s: Snapshot, c: pg.PoolClient, now = Date.now()
   // deal waits, still due, and the table's next step tries again — nobody pays for a deal not dealt.
   let d: PoolDeal
   try {
-    d = await leagueDealFor(c, peopleOf(s), next(s.game.dealer), now)
+    d = await leagueDealFor(c, peopleOf(s), next(s.game.dealer), l.tier, now)
   } catch (e) {
     if (e instanceof Rejected && e.message === 'not_ready') return
     throw e
@@ -356,7 +356,7 @@ export function leagueRoutes(store: Store, admissionKey: string, ready: () => bo
         }
         const match = randomBytes(9).toString('base64url')
         // Each deals once: the first dealer drawn, then round the table; the deal from the day's pool (SKATGO-251).
-        const first = await leagueDealFor(c, seats.flatMap((x, seat) => (x.account ? [{ seat: seat as Seat, account: x.account }] : [])), randomInt(3) as Seat, now)
+        const first = await leagueDealFor(c, seats.flatMap((x, seat) => (x.account ? [{ seat: seat as Seat, account: x.account }] : [])), randomInt(3) as Seat, g.tier, now)
         let s: Snapshot | null = null
         for (let i = 0; i < 20 && !s; i++) {
           const draft: Snapshot = {

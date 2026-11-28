@@ -188,22 +188,25 @@ free play的replay，不计入任何分。但是呢，想点此处的复牌，�
 only; a guest signs in first.
 
 The League at `/league` (SKATGO-204, the human: 「分场天梯先做，而且人机匹配，有人则匹配人，没人则匹配AI」, 「我认为分场天梯事强留存
-手段」): six tiers named as Duolingo and Chess.com name theirs, never by card suits (「不要用方块红心，否则会让用户困惑混淆」) —
-Bronze, Silver, Gold, Platinum, Diamond and Legend, German Bronze, Silber, Gold, Platin, Diamant, Legende ("Gold-Liga",
-"Legenden-Liga"; the top one Legend, 「最高级的钻石改为传奇」; Platinum and Diamond as a European ranks them, under Legend) —
+手段」): seven tiers named as Duolingo and Chess.com name theirs, never by card suits (「不要用方块红心，否则会让用户困惑混淆」) —
+Bronze, Silver, Gold, Platinum, Ruby, Diamond and Legend, German Bronze, Silber, Gold, Platin, Rubin, Diamant, Legende ("Gold-Liga",
+"Legenden-Liga"; the top one Legend, 「最高级的钻石改为传奇」; Platinum and Diamond as a European ranks them, under Legend; Ruby
+between them since SKATGO-252, the human: 「考虑增加一个场次（比如红宝石啥的，防止有些玩家升段太快）」) —
 played a deal at a time at a table of three (SKATGO-205, the human: 「能否不管round，就从一个deal里，用简单直观的方法，让
-玩家觉得打一个deal就有一个获得感」), each deal costing 4, 4, 5, 5, 6 and 6 coins from Bronze to Legend since SKATGO-240 (the human: 「价格改为4-4-5-5-6-6」; 4 in every tier from SKATGO-235, the human: 「100个，每tier都是4个……还是90个……我觉得高级场不够了也不行。但是其实用户还
+玩家觉得打一个deal就有一个获得感」), each deal costing 4, 4, 5, 5, 6, 6 and 6 coins from Bronze to Legend — Ruby's 6 since SKATGO-252, the rest since SKATGO-240 (the human: 「价格改为4-4-5-5-6-6」; 4 in every tier from SKATGO-235, the human: 「100个，每tier都是4个……还是90个……我觉得高级场不够了也不行。但是其实用户还
 可以攒金币」; 3, 4, 5, 6, 10, 12 from SKATGO-210, 3, 4, 5, 7, 8, 10 before), taken when it is dealt and kept if the player
 leaves during it; the player leaves the table whenever they like. Coins come only from checking in: a signed-in player's first open of SkatGo on a
-day gives 100 since SKATGO-240, up to 200 held (「每天100个，200个封顶」: two days' worth, so a player who skips a day can play twice as much the next; 25 deals a day in Bronze and Silver, 20 in Gold and Platinum, 16 in Diamond and Legend), 90 from SKATGO-235 — 22 deals and a half a day, a little under what the two players who played most did (20.6 and 26.6 a
+day gives 100 since SKATGO-240, up to 200 held (「每天100个，200个封顶」: two days' worth, so a player who skips a day can play twice as much the next; 25 deals a day in Bronze and Silver, 20 in Gold and Platinum, 16 in Ruby, Diamond and Legend), 90 from SKATGO-235 — 22 deals and a half a day, a little under what the two players who played most did (20.6 and 26.6 a
 day; the human: 「尽量满足它们，稍微欠一点，留个念想」) (「不打开游戏就不给，打开了就能积累」; 100 from SKATGO-219, with the lines half as far again: 「增加每天的金币量，然后增加升级要的局数，
 让玩家有更多的时间玩，但是要在过瘾和厌倦中找到平衡，不要给太多导致厌倦，也不要给的太少不过瘾」; 60 from SKATGO-210: 「每天自动给的金币太多了，没意思」, then 「60」; 100 before it), the day the daily
 tournament's; what is left carries over to the 200 and no further, a balance above it coming down to it at the next check-in — no
 weekly reset since SKATGO-240 (SKATGO-210's 「必须每周金币清零」 is replaced); they cannot be
 bought for now (「暂时不开放购买」) and are never exchanged for money or goods (「金币只要不能换实物就行」). Too few coins
 stops the League only: the player gets up after the deal they are in. A table waits five seconds for other people of the
-same tier (「就等5秒」), then personas of that tier's strength take the empty seats, the higher the tier the stronger,
-Legend's near the AI's; a person who leaves or is away when the next deal comes is replaced by one, and with nobody left
+same tier (「就等5秒」), then personas of that tier's strength take the empty seats, the higher the tier the stronger: each
+keeps the tier's share of its own card errors — all in Bronze, 85, 70, 55, 40 and 25 % up the tiers, none in Legend, whose
+cards are the AI's (SKATGO-252; the human's 「所有拟人玩家都用最强AI，不要打折了」 gave way to this, as weaker players would
+have stayed in Bronze for good: 「你的方案我都同意」); a person who leaves or is away when the next deal comes is replaced by one, and with nobody left
 the table ends. Each deal brings League points, never the difference to the AI: the player's Seeger-Fabian score minus the
 average of the other two at the table (SKATGO-216, the human: 「我们搞这么复杂，你思考一下，用sf是不是更好？或者用标准记分？或者稍微改一下，
 巧用一下它们的算分系统。」, then, of 「我-A+我-B」 and the average, 「哪个比较直观好理解？符合一些原理？」 and 「开工单改成SF减两家平均，
@@ -225,9 +228,14 @@ table beats them by more than the cards give them. The League's cards (SKATGO-25
 长时间没前进……升段太难」, 「我觉得要改发牌，要让玩家玩的开心，还不要太影响公平」, 「必须随机出牌啊……你随机出牌后，把分数高的一套，按更高的概率给
 真人玩家」, 「每天预先生成好一套，放到db，今天都从这个池子里取」): each Berlin day has its own 300 freshly shuffled deals, made the
 day before, and every League deal of the day comes from them — yesterday's too while today's are not all made; an account
-is never dealt the same deal twice, though two people may each be dealt the same one on their own tables. Each person at
-the table holds the deal's strongest hand — the one SkatZero's bidding would win the auction with — in half the deals
-(about a third by chance), two people at one table half each, three a third each; the same in every tier. Nothing on
+is never dealt the same deal twice, though two people may each be dealt the same one on their own tables. A person alone
+at the table holds the deal's strongest hand — the one SkatZero's bidding would win the auction with — in the tier's share
+of the deals (about a third by chance), fewer up the tiers (SKATGO-252, the human: 「青铜场，拿到最好一手牌的概率是50%」,
+「传奇场，这个概率变为30%」): 50, 47, 44, 41, 39, 37 and 30 % from Bronze to Legend; two or three people at one table each at
+most that and an equal part (half in every tier until SKATGO-252). So a player as strong as the AI goes up a tier in about
+18 deals in Bronze and about 90 in Diamond, about 250 in all to Legend, and holds Legend at about even (「我觉得钻石这个250副
+太多了」 set Diamond's numbers). Both numbers of every tier are kept so they can be changed by themselves (「这个强牌概率和对手失误
+保留最好可以调整，以后我要方便调整」). Nothing on
 any page says so (the human: 「肯定不加啊，你别给我加任何文案」). Free play and private tables keep free play's pool. SKATGO-238 changed nobody's points, the two lines staying where they were. The page
 states the two lines, never the distance to them (「你不用给分差，只用说明这个0和2000就行了。易于理解。」), and the points are
 never below 0. Bronze has no relegation and its points stop at 0 (SKATGO-207, the human: 「我看青铜最低是0吧，有人玩了，说搞那么负，没动力爬了」) and Legend no promotion, its points running on past 2000; a player who moves gets up and sits down again in their new tier. The points earned before
@@ -235,7 +243,8 @@ SKATGO-205, and again before SKATGO-216, started again from 0, tiers and coins k
 player's, keeping their distance to the lines; SKATGO-219 multiplied every player's by 1.5, to a whole number, keeping their
 place between the lines (the human: 「现有玩家的分数，按照新的3000分，按比例换算一下覆盖到db里，不要给人家清零了」); SKATGO-237
 multiplied every player's by 2/3, to a whole number, keeping their progress to the new 2000 line (the human:
-「确保他们这个进度不变，分数按百分比换算」). Standings
+「确保他们这个进度不变，分数按百分比换算」); SKATGO-252's Ruby moved nobody, Diamond's and Legend's players staying there with
+their points and coins. Standings
 never start again — no week, no season. Each deal ends in free play's result with the AI's game, under its League points, and earns XP as any
 deal against the AI does. A deal counts only when the player sees it to its result (SKATGO-206, the human: 「没进入结算页面就不算
 打完，就不进历史。离桌多久应该算输，比如1分钟？如果是庄家就-3，如果是防家就-1」): left during it — the button, or away a minute,

@@ -9,11 +9,23 @@ export { EXERCISES, EXERCISE_TYPES }
 /** The exercises' words in each language (SKATGO-103). */
 export const EXERCISE_TEXT: Record<Locale, ExercisesText> = { en: EXERCISES_EN, de: EXERCISES_DE }
 
-/** The kinds the site shows: all of them. SKATGO-110 hid every kind but the open-card endgames (the human:
- *  「以前的所有练习，都隐藏掉，先不删」); SKATGO-119 brought them back (the human: 「恢复以前删掉的那些专题练习题」). */
-export const SHOWN_TYPES: readonly ExerciseType[] = EXERCISE_TYPES
+/** The twelve kinds of three exercises, one card since SKATGO-253 — the Skat Quiz (the human: 「现在skat tricks里那些只有3道题
+ *  的细碎项目我想合成一个」) — in a deal's order: bidding, the skat, the declarer's play, the defence, counting, the end,
+ *  Null. */
+export const QUIZ_TYPES = [
+  'reizen', 'spielwahl', 'druecken', 'ausspielen', 'verlierbar', 'anspielen', 'schmieren', 'mitzaehlen',
+  'wahrscheinlichkeit', 'endspiel', 'null-ouvert', 'null-risiko',
+] as const satisfies readonly ExerciseType[]
+export type QuizType = (typeof QUIZ_TYPES)[number]
+export const isQuizType = (t: string): t is QuizType => (QUIZ_TYPES as readonly string[]).includes(t)
 
-const shown = EXERCISES.filter((e) => SHOWN_TYPES.includes(e.type))
+/** The kinds the site shows, in the page's order: all of them — the open-card endgames, Lock in the win, then the Skat
+ *  Quiz's twelve (SKATGO-253). SKATGO-110 hid every kind but the open-card endgames (the human: 「以前的所有练习，都隐藏掉，
+ *  先不删」); SKATGO-119 brought them back (the human: 「恢复以前删掉的那些专题练习题」). */
+export const SHOWN_TYPES: readonly ExerciseType[] = ['offenes-endspiel', 'sieg-sichern', ...QUIZ_TYPES]
+
+/** The exercises shown, in the page's order, so "next" walks them as they stand on the page. */
+const shown = SHOWN_TYPES.flatMap((type) => EXERCISES.filter((e) => e.type === type))
 
 /** An exercise the site shows; a hidden one is not found. */
 export const exerciseById = (id: string): Exercise | undefined => shown.find((e) => e.id === id)
@@ -21,8 +33,8 @@ export const exerciseById = (id: string): Exercise | undefined => shown.find((e)
 /** A type's exercises, in order. */
 export const exercisesOf = (type: ExerciseType): Exercise[] => EXERCISES.filter((e) => e.type === type)
 
-/** The exercise after this one among those shown: the next of its type, then the first of the next type; none after
- *  the last. */
+/** The exercise after this one among those shown: the next of its type, then the first of the next type in the page's
+ *  order; none after the last. */
 export function nextExercise(id: string): Exercise | undefined {
   const i = shown.findIndex((e) => e.id === id)
   return i < 0 ? undefined : shown[i + 1]

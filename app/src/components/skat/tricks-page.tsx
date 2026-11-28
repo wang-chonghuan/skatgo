@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import * as stylex from '@stylexjs/stylex'
-import { Check, ChevronDown, ChevronRight, ChevronUp, CircleCheck, CircleX, Lock, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, ChevronUp, Lock, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import { EXERCISE_TEXT, SHOWN_TYPES, exercisesOf } from '~/lib/skat/tricks/exercises'
+import { EXERCISE_TEXT, QUIZ_TYPES, SHOWN_TYPES, exercisesOf, isQuizType, type QuizType } from '~/lib/skat/tricks/exercises'
 import { LADDER_FREE } from '~/lib/skat/tricks/exercises/ladder'
 import type { ExerciseType } from '~/lib/skat/tricks/exercises/types'
 import { useLadder } from '~/lib/skat/tricks/ladder-progress'
@@ -17,15 +17,17 @@ import { elev, pose } from '../../theme/elevation.stylex'
 import { border, space } from '../../theme/scale.stylex'
 import { dims, radii } from '../../theme/shape.stylex'
 import { typography } from '../../theme/type'
-import { Pill, linkLook } from './ui'
+import { linkLook } from './ui'
 
 /**
  * The Skat-Tricks section's page (SKATGO-103, before it the first article of SKATGO-82): the open-card endgames as
  * levels, then the other kinds of exercise as option cards, each opening to its exercises, and under them the way to the
  * rules. Since SKATGO-234 the bidding practice comes first, and it and the endgames stand out in the tile colours.
  * Each card is a native <details>: closed, its exercises are still in the page a search engine reads (the
- * human: 「题目页要收录……很好的引流材料」). A card named in the address (#druecken, from a trick of the
- * article) opens by itself.
+ * human: 「题目页要收录……很好的引流材料」). A card named in the address opens by itself; a Quiz kind's name (#druecken, from
+ * a trick of the article) opens the Quiz at its group.
+ *
+ * Since SKATGO-253 the twelve kinds of three are one card, the Skat Quiz (`QUIZ_TYPES`), a group each.
  *
  * SKATGO-110 hid every kind but the open-card endgames and SKATGO-119 brought them back (`SHOWN_TYPES`). The
  * open-card endgames are levels since SKATGO-111 (`Levels`): twenty tiles in rising order, the ones answered right checked, the ones
@@ -33,22 +35,38 @@ import { Pill, linkLook } from './ui'
  * for a guest, the steps that need an account carry a lock (SKATGO-109). The record is the account's, or for
  * a guest this browser's (ladder-progress.ts), applied after mount.
  */
+/** The kinds with a card of their own: the open-card endgames and Lock in the win; the rest are the Quiz's. */
+const BIG = SHOWN_TYPES.filter((t) => !isQuizType(t))
+const QUIZ_COUNT = QUIZ_TYPES.reduce((n, t) => n + exercisesOf(t).length, 0)
+type CardKey = ExerciseType | 'quiz'
+
 export function TricksPage() {
   const text = EXERCISE_TEXT[getLocale()]
-  const [open, setOpen] = useState<ReadonlySet<ExerciseType>>(() => new Set())
+  const [open, setOpen] = useState<ReadonlySet<CardKey>>(() => new Set())
+  // A Quiz kind named in the address: its group, scrolled to once the Quiz is open.
+  const [target, setTarget] = useState<QuizType | null>(null)
   const { steps, account } = useLadder()
   useEffect(() => {
     const hash = window.location.hash.slice(1)
-    if ((SHOWN_TYPES as readonly string[]).includes(hash)) setOpen(new Set([hash as ExerciseType]))
+    if (hash === 'quiz') setOpen(new Set(['quiz']))
+    else if (isQuizType(hash)) {
+      setOpen(new Set(['quiz']))
+      setTarget(hash)
+    } else if ((SHOWN_TYPES as readonly string[]).includes(hash)) setOpen(new Set([hash as ExerciseType]))
   }, [])
-  const toggle = (type: ExerciseType, isOpen: boolean) =>
+  useEffect(() => {
+    if (target) document.getElementById(target)?.scrollIntoView({ block: 'start' })
+  }, [target])
+  const toggle = (key: CardKey, isOpen: boolean) =>
     setOpen((s) => {
-      if (s.has(type) === isOpen) return s
+      if (s.has(key) === isOpen) return s
       const next = new Set(s)
-      if (isOpen) next.add(type)
-      else next.delete(type)
+      if (isOpen) next.add(key)
+      else next.delete(key)
       return next
     })
+  const quizOpen = open.has('quiz')
+  const QuizChevron = quizOpen ? ChevronUp : ChevronDown
   return (
     <div data-testid="tricks" {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.column)}>
@@ -71,12 +89,11 @@ export function TricksPage() {
               </span>
             </Link>
           </li>
-          {SHOWN_TYPES.map((type, i) => {
+          {BIG.map((type, i) => {
             const isOpen = open.has(type)
             const exercises = exercisesOf(type)
             // The kind with a record and the account from the third on (SKATGO-109; the open-card endgames since SKATGO-110).
             const ladder = type === 'offenes-endspiel'
-            const nextUp = ladder ? exercises.find((e) => !steps[e.id]?.solved)?.id : undefined
             const Chevron = isOpen ? ChevronUp : ChevronDown
             return (
               <li key={type} id={type} {...stylex.props(styles.item)}>
@@ -103,56 +120,40 @@ export function TricksPage() {
                   </summary>
                   {/* The open-card endgames open to their levels (SKATGO-111), a card like every kind (SKATGO-119, the
                       human: 「这个要可折叠，像其他题一样，它作为第一类练习题」). */}
-                  {ladder ? (
-                    <Levels type={type} steps={steps} account={account} />
-                  ) : (
-                    <ol {...stylex.props(styles.tasks)}>
-                      {exercises.map((e, k) => {
-                        const record = ladder ? steps[e.id] : undefined
-                        const misses = record?.misses ?? 0
-                        const mark = record?.solved ? 'solved' : misses ? 'missed' : ladder && account === null && k >= LADDER_FREE ? 'locked' : undefined
-                        return (
-                          <li key={e.id} {...stylex.props(styles.task)}>
-                            <Link
-                              to="/skat-tricks/$exercise"
-                              params={{ exercise: e.id }}
-                              data-testid="tricks-exercise-link"
-                              data-mark={mark}
-                              data-misses={ladder ? misses : undefined}
-                              {...stylex.props(styles.taskLink)}
-                            >
-                              <span {...stylex.props(styles.taskText)}>
-                                <span {...stylex.props(typography.meta, styles.taskNumber)}>
-                                  {/* The wrong answers stay counted, also once the step is solved (the human: 「要记下来哪题错了」). */}
-                                  {misses ? `${m.tricks_hub_task({ n: k + 1 })} · ${m.tricks_ladder_misses({ n: misses })}` : m.tricks_hub_task({ n: k + 1 })}
-                                </span>
-                                <span {...stylex.props(typography.appBtnStrong, styles.taskTitle)}>{text.exercises[e.id].title}</span>
-                              </span>
-                              {mark === 'solved' ? (
-                                <span data-testid="tricks-ladder-solved" aria-label={m.tricks_ladder_solved()} {...stylex.props(styles.mark, styles.solved)}>
-                                  <CircleCheck aria-hidden="true" size={icon.inline} strokeWidth={icon.outline} />
-                                </span>
-                              ) : mark === 'missed' ? (
-                                <span data-testid="tricks-ladder-missed" aria-label={m.tricks_ladder_missed()} {...stylex.props(styles.mark, styles.missed)}>
-                                  <CircleX aria-hidden="true" size={icon.inline} strokeWidth={icon.outline} />
-                                </span>
-                              ) : mark === 'locked' ? (
-                                <span data-testid="tricks-ladder-locked" aria-label={m.tricks_ladder_locked()} {...stylex.props(styles.mark, styles.locked)}>
-                                  <Lock aria-hidden="true" size={icon.inline} strokeWidth={icon.outline} />
-                                </span>
-                              ) : null}
-                              {e.id === nextUp ? <Pill tone="go">{m.tricks_ladder_next()}</Pill> : null}
-                              <ChevronRight aria-hidden="true" size={icon.inline} strokeWidth={icon.outline} {...stylex.props(styles.taskArrow)} />
-                            </Link>
-                          </li>
-                        )
-                      })}
-                    </ol>
-                  )}
+                  {ladder ? <Levels type={type} steps={steps} account={account} /> : <Tasks type={type} />}
                 </details>
               </li>
             )
           })}
+          {/* The Skat Quiz (SKATGO-253, the human: 「现在skat tricks里那些只有3道题的细碎项目我想合成一个」): the twelve kinds of three
+              in one card, each a group under its own title in a deal's order; a kind's name in the address opens the
+              Quiz at its group, as the 12 tricks' forum post links them. */}
+          <li id="quiz" {...stylex.props(styles.item)}>
+            <details
+              open={quizOpen}
+              onToggle={(e) => toggle('quiz', e.currentTarget.open)}
+              data-testid="tricks-quiz"
+              {...stylex.props(styles.card, quizOpen && styles.cardOpen)}
+            >
+              <summary data-testid="tricks-quiz-head" {...stylex.props(styles.summary)}>
+                <span aria-hidden="true" {...stylex.props(typography.smallBold, styles.number)}>{BIG.length + 2}</span>
+                <span {...stylex.props(styles.heading)}>
+                  <span {...stylex.props(typography.optionTitle, styles.optionTitle)}>{m.tricks_quiz_title()}</span>
+                  <span {...stylex.props(typography.optionDesc, styles.optionDesc)}>{m.tricks_quiz_blurb()}</span>
+                </span>
+                <span data-testid="tricks-quiz-count" {...stylex.props(typography.meta, styles.count)}>{m.tricks_hub_count({ n: QUIZ_COUNT })}</span>
+                <span {...stylex.props(styles.chevron)}>
+                  <QuizChevron aria-hidden="true" size={icon.inline} strokeWidth={icon.outline} />
+                </span>
+              </summary>
+              {QUIZ_TYPES.map((type) => (
+                <section key={type} id={type} data-testid="tricks-quiz-group" data-type={type} aria-labelledby={`${type}-title`} {...stylex.props(styles.group)}>
+                  <h2 id={`${type}-title`} {...stylex.props(typography.panelLabel, styles.groupTitle)}>{text.types[type].title}</h2>
+                  <Tasks type={type} />
+                </section>
+              ))}
+            </details>
+          </li>
         </ol>
         {/* The rules and the bidding table to look a point or a value up in: small links under the cards. The 12
             tricks that were an article here (SKATGO-82) are a forum post since SKATGO-120. */}
@@ -166,6 +167,26 @@ export function TricksPage() {
         </nav>
       </div>
     </div>
+  )
+}
+
+/** A kind's exercises as lines, numbered within the kind as each exercise's own page numbers it, each opening it. */
+function Tasks({ type }: { type: ExerciseType }) {
+  const text = EXERCISE_TEXT[getLocale()]
+  return (
+    <ol {...stylex.props(styles.tasks)}>
+      {exercisesOf(type).map((e, k) => (
+        <li key={e.id} {...stylex.props(styles.task)}>
+          <Link to="/skat-tricks/$exercise" params={{ exercise: e.id }} data-testid="tricks-exercise-link" {...stylex.props(styles.taskLink)}>
+            <span {...stylex.props(styles.taskText)}>
+              <span {...stylex.props(typography.meta, styles.taskNumber)}>{m.tricks_hub_task({ n: k + 1 })}</span>
+              <span {...stylex.props(typography.appBtnStrong, styles.taskTitle)}>{text.exercises[e.id].title}</span>
+            </span>
+            <ChevronRight aria-hidden="true" size={icon.inline} strokeWidth={icon.outline} {...stylex.props(styles.taskArrow)} />
+          </Link>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -309,10 +330,19 @@ const styles = stylex.create({
   numberOnGreen: { backgroundColor: color.surface, color: color.tileGreen },
   // The ladder's progress shows on a phone too.
   countShown: { display: 'block' },
-  mark: { display: 'flex', flexShrink: 0 },
-  solved: { color: color.good },
-  missed: { color: color.bad },
-  locked: { color: color.slate },
+  // A Quiz group (SKATGO-253): its title on a quiet band under a hairline, its lines under it; an anchor that stops
+  // under the sticky header.
+  group: { margin: 0, scrollMarginTop: dims.landingHeader },
+  groupTitle: {
+    margin: 0,
+    color: color.slate,
+    backgroundColor: color.page,
+    paddingBlock: space.x8,
+    paddingInline: { default: space.x20, [bp.phone]: space.x16 },
+    borderTopWidth: border.hair,
+    borderTopStyle: 'solid',
+    borderTopColor: color.hairline,
+  },
   tasks: {
     listStyleType: 'none',
     margin: 0,

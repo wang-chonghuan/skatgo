@@ -1,0 +1,10 @@
+{
+  "ticket": "SKATGO-252",
+  "mode": "autonomous",
+  "stage": "handed-off",
+  "finish": "review",
+  "worktree": "/Users/yong/work/skatgo-ws/skatgo--SKATGO-252",
+  "branch": "SKATGO-252-league-ruby-tiers",
+  "base": "1ed106b473f332ea8657e3791b47f2db64736794",
+  "ports": { "web": 55252, "multiplayer": 56252, "database": 57252 }
+}

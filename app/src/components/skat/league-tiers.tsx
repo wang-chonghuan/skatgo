@@ -11,17 +11,17 @@ import { typography } from '../../theme/type'
 import { Who } from './daily-comparison'
 
 // The League's tiers and their names (SKATGO-204): the short name ("Gold") and the League's ("Gold League", German
-// "Gold-Liga", "Legenden-Liga"), and the six as a row of picture cards that scrolls sideways (the human: 「tiers最好做成横向
+// "Gold-Liga", "Legenden-Liga"), and the seven (Ruby since SKATGO-252) as a row of picture cards that scrolls sideways (the human: 「tiers最好做成横向
 // 滚动的carousel，然后玩家当前位于的段位在最左侧。要用彩色卡片，背景是档位的图片」), rendered on the server and again in the
 // browser with the player's own tier marked and scrolled to the left edge.
 
 const SHORT: Record<Tier, () => string> = {
   bronze: m.league_tier_bronze, silver: m.league_tier_silver, gold: m.league_tier_gold,
-  platinum: m.league_tier_platinum, diamond: m.league_tier_diamond, legend: m.league_tier_legend,
+  platinum: m.league_tier_platinum, ruby: m.league_tier_ruby, diamond: m.league_tier_diamond, legend: m.league_tier_legend,
 }
 const FULL: Record<Tier, () => string> = {
   bronze: m.league_name_bronze, silver: m.league_name_silver, gold: m.league_name_gold,
-  platinum: m.league_name_platinum, diamond: m.league_name_diamond, legend: m.league_name_legend,
+  platinum: m.league_name_platinum, ruby: m.league_name_ruby, diamond: m.league_name_diamond, legend: m.league_name_legend,
 }
 /** The League's pictures — each tier's card and its badge — live in one folder. A changed picture goes into a new folder
  *  rather than over the old file: the service worker shows a picture from the device first, so one replaced under the
@@ -36,7 +36,7 @@ export const tierName = (tier: number) => SHORT[TIERS[tier]]()
 /** A tier's League, "Gold League" / "Gold-Liga". */
 export const leagueName = (tier: number) => FULL[TIERS[tier]]()
 
-/** The six tiers, Bronze to Legend, each a card on its own picture (`tierPicture`, flat, its colour edge
+/** The seven tiers, Bronze to Legend, each a card on its own picture (`tierPicture`, flat, its colour edge
  *  to edge) with its name and entry fee; the player's own tagged and, once the browser has the row, at its left edge. */
 export function Tiers({ mine }: { mine: number | null }) {
   const row = useRef<HTMLOListElement>(null)

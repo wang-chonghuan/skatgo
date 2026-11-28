@@ -6,7 +6,7 @@ import { once } from 'node:events'
 import { Client, type Room } from '@colyseus/sdk'
 import pg from 'pg'
 import { legalPlays } from '../../app/src/lib/skat/cards'
-import { AWAY_MS, CHECKIN_COINS, COINS_MAX, FEES, START_AT, dealPoints, forfeitPoints, standingAfter } from '../../app/src/lib/skat/league'
+import { AWAY_MS, CHECKIN_COINS, COINS_MAX, FEES, START_AT, TIERS, dealPoints, forfeitPoints, standingAfter } from '../../app/src/lib/skat/league'
 import { summarize } from '../../app/src/lib/skat/tournament'
 import { type Command, type PrivateView, type PublicView, type Snapshot, GRACE_MS } from '../src/model'
 import { Store } from '../src/store'
@@ -280,6 +280,28 @@ test('League: check-in, matching, deals scored one by one, leaving, the grace, t
     assert.equal((await rowOf('user:m')).points, 1250)
     assert.equal((await rowOf('user:n')).points, 659)
     await sql.query("DELETE FROM league_players WHERE player IN ('user:m', 'user:n', 'user:o', 'user:q', 'user:r')")
+
+    // Ruby between Platinum and Diamond (SKATGO-252): a row counted in six tiers keeps its tier by name — Bronze to Platinum
+    // the same index, Diamond 4 → 5, Legend 5 → 6 — its points and coins kept, an account's and a sitting's; once.
+    const six = [0, 1, 2, 3, 4, 5]
+    await sql.query(`INSERT INTO league_players (player, coins, tier, points, scale, tiers, updated_at)
+      SELECT 'user:t' || t, 10 + t, t, 1000 + t, 6, 6, 0 FROM unnest($1::int[]) t`, [six])
+    await sql.query(`INSERT INTO league_matches (id, room, tier, seats, created_at, tiers)
+      SELECT 'm252-' || t, 'r', t, '[]', 0, 6 FROM unnest($1::int[]) t`, [six])
+    const tiersOf = async () => ({
+      players: (await sql.query("SELECT tier, points, coins, tiers FROM league_players WHERE player LIKE 'user:t_' ORDER BY player")).rows
+        .map((r) => [r.tier, r.points, r.coins, r.tiers]),
+      matches: (await sql.query("SELECT tier, tiers FROM league_matches WHERE id LIKE 'm252-%' ORDER BY id")).rows.map((r) => [r.tier, r.tiers]),
+    })
+    await migrating.migrate()
+    const moved = await tiersOf()
+    assert.deepEqual(moved.players, six.map((t) => [t >= 4 ? t + 1 : t, 1000 + t, 10 + t, 7]))
+    assert.deepEqual(moved.matches, six.map((t) => [t >= 4 ? t + 1 : t, 7]))
+    assert.deepEqual((['platinum', 'ruby', 'diamond', 'legend'] as const).map((t) => TIERS.indexOf(t)), [3, 4, 5, 6])
+    await migrating.migrate()
+    assert.deepEqual(await tiersOf(), moved)
+    await sql.query("DELETE FROM league_players WHERE player LIKE 'user:t_'")
+    await sql.query("DELETE FROM league_matches WHERE id LIKE 'm252-%'")
     await migrating.close()
 
     // The League's board (SKATGO-206): everyone who played a deal, by tier, then points; not one who never sat down.

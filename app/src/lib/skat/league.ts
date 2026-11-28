@@ -2,19 +2,20 @@
 // day for coins, sits down at a table of three in their tier and pays for each deal; each deal scores League points
 // (SKATGO-205, the human: 「能否不管round，就从一个deal里，用简单直观的方法，让玩家觉得打一个deal就有一个获得感」) — their
 // Seeger-Fabian score against the table's since SKATGO-216 — never the difference to the AI; the points move them up or down
-// the six tiers. Pure: the multiplayer service scores with it, and the pages state the same numbers.
+// the seven tiers. Pure: the multiplayer service scores with it, and the pages state the same numbers.
 
 import { SEEGER_FABIAN } from './tournament'
 
-/** The tiers, lowest first (the human: 「参考多邻国的，不要用方块红心」, 「最高级的钻石改为传奇」); a new player starts in the first. */
-export const TIERS = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'legend'] as const
+/** The tiers, lowest first (the human: 「参考多邻国的，不要用方块红心」, 「最高级的钻石改为传奇」); a new player starts in the first.
+ *  Ruby between Platinum and Diamond since SKATGO-252 (the human: 「考虑增加一个场次（比如红宝石啥的，防止有些玩家升段太快）」). */
+export const TIERS = ['bronze', 'silver', 'gold', 'platinum', 'ruby', 'diamond', 'legend'] as const
 export type Tier = (typeof TIERS)[number]
 export const LEGEND = TIERS.length - 1
 
-/** Coins a deal costs in each tier, taken when it is dealt and kept if the player leaves during it: 4, 4, 5, 5, 6, 6 from
- *  Bronze to Legend since SKATGO-240 (the human: 「价格改为4-4-5-5-6-6」), so a day's coins buy 25, 20 or 16 deals; 4 in every
- *  tier from SKATGO-235 (「100个，每tier都是4个……」), 3, 4, 5, 6, 10, 12 from SKATGO-210. */
-export const FEES: readonly number[] = [4, 4, 5, 5, 6, 6]
+/** Coins a deal costs in each tier, taken when it is dealt and kept if the player leaves during it: 4, 4, 5, 5, 6, 6, 6 from
+ *  Bronze to Legend, Ruby's 6 since SKATGO-252, the others since SKATGO-240 (the human: 「价格改为4-4-5-5-6-6」), so a day's
+ *  coins buy 25, 20 or 16 deals; 4 in every tier from SKATGO-235 (「100个，每tier都是4个……」), 3, 4, 5, 6, 10, 12 from SKATGO-210. */
+export const FEES: readonly number[] = [4, 4, 5, 5, 6, 6, 6]
 
 /** Coins a day's check-in gives: the first time a signed-in player opens SkatGo that day (the human: 「不打开游戏就不给，打开了
  *  就能积累」) — 100 since SKATGO-240 (「每天100个，200个封顶」), 90 from SKATGO-235, 100 from SKATGO-219, 60 from SKATGO-210. They

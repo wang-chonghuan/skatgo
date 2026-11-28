@@ -99,10 +99,13 @@ Record here only decisions, boundaries, and commands that the repository cannot 
   sides share — tiers, fees per deal, a deal's points (`dealPoints`, SKATGO-216), promotion and relegation (`START_AT`, `PROMOTE_AT`, `RELEGATE_AT`, SKATGO-217, 1000 / 2000 / 0 since SKATGO-238, 1500 / 2000 / 0 from SKATGO-237, 1500 / 3000 / 0 from SKATGO-219), the day's coins and their cap (`CHECKIN_COINS`, `COINS_MAX`, 100 and 200 since SKATGO-240) —
   are `app/src/lib/skat/league.ts`, held to the tickets by `league.test.ts`. `league_players` holds an account's coins (the
   day's check-in: `checkin_day` by `dayOf`), tier and points (`scale` 6 since SKATGO-237's ×2/3 to the 2000 line, 5 from SKATGO-219's ×1.5 to the 3000 line, 4 from SKATGO-217's move to 1000, each change of scale run once by the migration);
-  `league_matches` a sitting (its own id, its room, tier, who sat down where, when it ended); `league_deals` each finished
+  `league_matches` a sitting (its own id, its room, tier, who sat down where, when it ended) — both with `tiers`, the count the
+  tier is an index into, 7 since SKATGO-252's Ruby, whose migration moved the rows on 6 at Diamond and Legend up one, once;
+  live sittings' snapshots keep theirs, so deploy it with no Diamond or Legend sitting live; `league_deals` each finished
   deal's pool deal, moves and each seat's points. A sitting is a room of `room.ts` with `Snapshot.league`: made by the service, never by a browser
   — `/league/play` waits in the leader's memory up to `MATCH_WAIT_MS` for other accounts of the tier, then fills the seats
-  with personas of that tier's band (`population(500)` weakest to strongest by their card-error rates, six equal bands; none
+  with personas of that tier's band (`population(500)` weakest to strongest by their card-error rates, a band of equal size
+  per tier; none
   already at a League table, none with a board activity due within 30 minutes, none under a name a person holds), takes the
   first deal's fees and stores room and sitting in one transaction, and hosts the room as a restored one. Its deals come from
   the day's pool (SKATGO-251, `multiplayer/src/league-pool.ts`): `league_pool` holds each Berlin day's `LEAGUE_POOL_DEALS`
@@ -111,13 +114,16 @@ Record here only decisions, boundaries, and commands that the repository cannot 
   the leader for today and tomorrow (`prepareLeaguePools`, beside `prepareDays`: at start, then hourly, a deal at a time,
   each stored as made; about 35–40 s a deal in production). `leagueDealFor` draws a deal none of the table's people has
   been dealt (`league_seen`, which an account's deletion empties) from today's pool and, while today's is not complete,
-  yesterday's; `chooseDeal` makes each person the one to hold the strongest hand with chance min(1/2, 1/people), and
+  yesterday's; `chooseDeal` makes each person the one to hold the strongest hand with chance min(the tier's `strongest`, 1/people), and
   `turned` gives the stored deal to the table's dealer, hands and plans going round with it. None left: forming answers
   `not_ready`, and a sitting's next deal waits, still due, unpaid. A deal is named `league@<day>` and its number, in
   `league_deals` and the record's key; the review and free play's "again" read such a deal from `league_pool` (again
   carrying it in its sealed token, with no prepared odds before the skat), older ones from free play's pool. Persona seats bid on the
-  pool's plan and play their cards with their own strength policy, its card errors kept by tier (`TIER_ERRORS`, Legend
-  none: SkatZero's cards; measured in the tickets' `calibration.txt`), and publish as players; nobody comes in by number.
+  pool's plan and play their cards with their own strength policy, keeping the tier's `errorsKept` of every part of its card
+  error — rates, form, Null weakness (Legend none: SkatZero's cards) — and publish as players; nobody comes in by number.
+  Each tier's two numbers, `strongest` and `errorsKept`, are one table, `multiplayer/src/league-tuning.ts` (SKATGO-252), the
+  one place to retune them, on the server so they never reach a browser; `league-tuning.test.ts` and `league-pool.test.ts`
+  hold the behaviour to it, its estimates in the main checkout's `.intentfold/tmp/league-sim/`.
   Each deal is scored in the transaction that ended it (`settleLeague`: each person's standing once, their points stored with
   the deal, whether they can sit on in `league.last`); the next deal is the sitting's own step (`leagueDeal`, when `nextDue`):
   a person who left (`leave`: dismissed at once, the seat waits the grace as for one away, then a computer plays the deal

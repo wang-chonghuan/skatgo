@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { type Card, cardId, fullDeck, legalPlays, pointsOf as cardPoints, sameCard, trickWinnerIndex } from '../../cards'
 import { locales } from '~/paraglide/runtime'
-import { EXERCISE_TEXT, EXERCISE_TYPES, EXERCISES, QUIZ_TYPES, SHOWN_TYPES, exerciseById, nextExercise } from '.'
+import { EXERCISE_TEXT, EXERCISE_TYPES, EXERCISES, QUIZ_GROUPS, QUIZ_TYPES, SHOWN_TYPES, exerciseById, nextExercise } from '.'
 import { ENDGAMES_STORED } from './endgames.data'
 import { readEndgame, recordOf, solveEndgame } from './endgame'
 import { type OpenNode, readOpen, recordOfOpen, solveOpen } from './open'
@@ -164,6 +164,8 @@ describe('the Skat-Tricks exercises', () => {
       expect(SHOWN_TYPES.slice(2)).toEqual([...QUIZ_TYPES])
       for (const type of QUIZ_TYPES) expect(EXERCISES.filter((e) => e.type === type), type).toHaveLength(3)
       expect(QUIZ_TYPES).toHaveLength(12)
+      // Five groups by a deal's stages (「叫牌、扣牌、打牌、记牌、Null」).
+      expect(QUIZ_GROUPS.map((g) => g.group)).toEqual(['bidding', 'skat', 'play', 'counting', 'null'])
       for (const e of EXERCISES) expect(exerciseById(e.id), e.id).toBeTruthy()
       // "Next" walks the page's order: from a Quiz kind's third exercise to the first of the next kind shown.
       for (const [i, type] of QUIZ_TYPES.entries()) expect(nextExercise(`${type}-3`)?.id, type).toBe(QUIZ_TYPES[i + 1] ? `${QUIZ_TYPES[i + 1]}-1` : undefined)

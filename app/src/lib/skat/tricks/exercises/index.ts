@@ -10,12 +10,18 @@ export { EXERCISES, EXERCISE_TYPES }
 export const EXERCISE_TEXT: Record<Locale, ExercisesText> = { en: EXERCISES_EN, de: EXERCISES_DE }
 
 /** The twelve kinds of three exercises, one card since SKATGO-253 — the Skat Quiz (the human: 「现在skat tricks里那些只有3道题
- *  的细碎项目我想合成一个」) — in a deal's order: bidding, the skat, the declarer's play, the defence, counting, the end,
- *  Null. */
-export const QUIZ_TYPES = [
-  'reizen', 'spielwahl', 'druecken', 'ausspielen', 'verlierbar', 'anspielen', 'schmieren', 'mitzaehlen',
-  'wahrscheinlichkeit', 'endspiel', 'null-ouvert', 'null-risiko',
-] as const satisfies readonly ExerciseType[]
+ *  的细碎项目我想合成一个」) — in five groups, a deal's stages as the human took them (「按一副牌的顺序分组（叫牌、扣牌、打牌、
+ *  记牌、Null）」): bidding, the skat, play, counting, Null. */
+export const QUIZ_GROUPS = [
+  { group: 'bidding', types: ['reizen', 'spielwahl'] },
+  { group: 'skat', types: ['druecken'] },
+  { group: 'play', types: ['ausspielen', 'verlierbar', 'anspielen', 'schmieren', 'endspiel'] },
+  { group: 'counting', types: ['mitzaehlen', 'wahrscheinlichkeit'] },
+  { group: 'null', types: ['null-ouvert', 'null-risiko'] },
+] as const satisfies readonly { group: string; types: readonly ExerciseType[] }[]
+export type QuizGroup = (typeof QUIZ_GROUPS)[number]['group']
+/** The Quiz's kinds in the page's order. */
+export const QUIZ_TYPES = QUIZ_GROUPS.flatMap((g) => g.types)
 export type QuizType = (typeof QUIZ_TYPES)[number]
 export const isQuizType = (t: string): t is QuizType => (QUIZ_TYPES as readonly string[]).includes(t)
 

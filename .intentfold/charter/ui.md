@@ -404,9 +404,10 @@ Recurring patterns — reuse them rather than inventing a neighbour:
   corner, the next one ringed `go`, and for a guest a lock from the third, and under it one `go` button to the
   next ("Aufgabe n spielen"); then the other kinds of SKATGO-103 (hidden by SKATGO-110, shown again by SKATGO-119): "Sieg
   sichern" a card opening to its exercises, and since SKATGO-253 the twelve kinds of three as one white card, "Skat Quiz" /
-  "Skat-Quiz" with its one line and its count, opening to its groups — each kind's title (`panelLabel`, slate) on a `page`
-  band under a `hairline`, then its three exercises as the other cards' lines, numbered 1–3; a kind's name in the address
-  opens the Quiz and stops at its group under the header. The two coloured heads' words are `onColor`, their line and count `onColorSoft`, their
+  "Skat-Quiz" with its one line and its count (on a phone too), opening to five groups — Reizen, Skat, Spielen, Mitzählen,
+  Null — each name (`panelLabel`, slate) on a `page` band under a `hairline`, then its exercises as the other cards' lines,
+  each under its kind's title in `meta` rather than a number; a kind's name in the address opens the Quiz and stops at that
+  kind's first line under the header. The two coloured heads' words are `onColor`, their line and count `onColorSoft`, their
   number white with the colour's digit. Under the cards, small `info` links to the rules. The bidding practice
   (`bidding-practice-page.tsx`, SKATGO-149) is a Skat-Tricks exercise's page without the way back: the H1 with the place
   in the run beside it, "1/600" in the same type in slate (SKATGO-150, 「上面那个单列进度的行不要」), and beside that the

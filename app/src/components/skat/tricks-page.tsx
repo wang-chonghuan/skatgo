@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex'
 import { Check, ChevronDown, ChevronRight, ChevronUp, Lock, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import { EXERCISE_TEXT, QUIZ_TYPES, SHOWN_TYPES, exercisesOf, isQuizType, type QuizType } from '~/lib/skat/tricks/exercises'
+import { EXERCISE_TEXT, QUIZ_GROUPS, QUIZ_TYPES, SHOWN_TYPES, exercisesOf, isQuizType, type QuizGroup, type QuizType } from '~/lib/skat/tricks/exercises'
 import { LADDER_FREE } from '~/lib/skat/tricks/exercises/ladder'
 import type { ExerciseType } from '~/lib/skat/tricks/exercises/types'
 import { useLadder } from '~/lib/skat/tricks/ladder-progress'
@@ -25,9 +25,9 @@ import { linkLook } from './ui'
  * rules. Since SKATGO-234 the bidding practice comes first, and it and the endgames stand out in the tile colours.
  * Each card is a native <details>: closed, its exercises are still in the page a search engine reads (the
  * human: 「题目页要收录……很好的引流材料」). A card named in the address opens by itself; a Quiz kind's name (#druecken, from
- * a trick of the article) opens the Quiz at its group.
+ * a trick of the article) opens the Quiz at that kind.
  *
- * Since SKATGO-253 the twelve kinds of three are one card, the Skat Quiz (`QUIZ_TYPES`), a group each.
+ * Since SKATGO-253 the twelve kinds of three are one card, the Skat Quiz, in five groups by a deal's stages (`QUIZ_GROUPS`).
  *
  * SKATGO-110 hid every kind but the open-card endgames and SKATGO-119 brought them back (`SHOWN_TYPES`). The
  * open-card endgames are levels since SKATGO-111 (`Levels`): twenty tiles in rising order, the ones answered right checked, the ones
@@ -39,6 +39,10 @@ import { linkLook } from './ui'
 const BIG = SHOWN_TYPES.filter((t) => !isQuizType(t))
 const QUIZ_COUNT = QUIZ_TYPES.reduce((n, t) => n + exercisesOf(t).length, 0)
 type CardKey = ExerciseType | 'quiz'
+/** The Quiz's groups' names: a deal's stages as the human took them (「叫牌、扣牌、打牌、记牌、Null」). */
+const GROUP_NAME: Record<QuizGroup, () => string> = {
+  bidding: m.tricks_quiz_bidding, skat: m.tricks_quiz_skat, play: m.tricks_quiz_play, counting: m.tricks_quiz_counting, null: m.tricks_quiz_null,
+}
 
 export function TricksPage() {
   const text = EXERCISE_TEXT[getLocale()]
@@ -120,14 +124,14 @@ export function TricksPage() {
                   </summary>
                   {/* The open-card endgames open to their levels (SKATGO-111), a card like every kind (SKATGO-119, the
                       human: 「这个要可折叠，像其他题一样，它作为第一类练习题」). */}
-                  {ladder ? <Levels type={type} steps={steps} account={account} /> : <Tasks type={type} />}
+                  {ladder ? <Levels type={type} steps={steps} account={account} /> : <Tasks types={[type]} kicker="number" />}
                 </details>
               </li>
             )
           })}
           {/* The Skat Quiz (SKATGO-253, the human: 「现在skat tricks里那些只有3道题的细碎项目我想合成一个」): the twelve kinds of three
-              in one card, each a group under its own title in a deal's order; a kind's name in the address opens the
-              Quiz at its group, as the 12 tricks' forum post links them. */}
+              in one card, in five groups by a deal's stages; a kind's name in the address opens the Quiz at that kind, as
+              the 12 tricks' forum post links them. Its count shows on a phone too. */}
           <li id="quiz" {...stylex.props(styles.item)}>
             <details
               open={quizOpen}
@@ -141,15 +145,15 @@ export function TricksPage() {
                   <span {...stylex.props(typography.optionTitle, styles.optionTitle)}>{m.tricks_quiz_title()}</span>
                   <span {...stylex.props(typography.optionDesc, styles.optionDesc)}>{m.tricks_quiz_blurb()}</span>
                 </span>
-                <span data-testid="tricks-quiz-count" {...stylex.props(typography.meta, styles.count)}>{m.tricks_hub_count({ n: QUIZ_COUNT })}</span>
+                <span data-testid="tricks-quiz-count" {...stylex.props(typography.meta, styles.count, styles.countShown)}>{m.tricks_hub_count({ n: QUIZ_COUNT })}</span>
                 <span {...stylex.props(styles.chevron)}>
                   <QuizChevron aria-hidden="true" size={icon.inline} strokeWidth={icon.outline} />
                 </span>
               </summary>
-              {QUIZ_TYPES.map((type) => (
-                <section key={type} id={type} data-testid="tricks-quiz-group" data-type={type} aria-labelledby={`${type}-title`} {...stylex.props(styles.group)}>
-                  <h2 id={`${type}-title`} {...stylex.props(typography.panelLabel, styles.groupTitle)}>{text.types[type].title}</h2>
-                  <Tasks type={type} />
+              {QUIZ_GROUPS.map(({ group, types }) => (
+                <section key={group} id={`quiz-${group}`} data-testid="tricks-quiz-group" data-group={group} aria-labelledby={`quiz-${group}-title`} {...stylex.props(styles.group)}>
+                  <h2 id={`quiz-${group}-title`} {...stylex.props(typography.panelLabel, styles.groupTitle)}>{GROUP_NAME[group]()}</h2>
+                  <Tasks types={types} kicker="kind" />
                 </section>
               ))}
             </details>
@@ -170,16 +174,20 @@ export function TricksPage() {
   )
 }
 
-/** A kind's exercises as lines, numbered within the kind as each exercise's own page numbers it, each opening it. */
-function Tasks({ type }: { type: ExerciseType }) {
+/** Kinds' exercises as lines, each opening its exercise. Over each title a small line: in a kind's own card its number
+ *  within the kind, as the exercise's own page numbers it; in the Quiz its kind (SKATGO-253), so the groups do not
+ *  restart "Puzzle 1, 2, 3" kind after kind — and a kind's first line carries the kind's name as its anchor, where its old
+ *  address (#druecken) and an exercise's "back" arrive. */
+function Tasks({ types, kicker }: { types: readonly ExerciseType[]; kicker: 'number' | 'kind' }) {
   const text = EXERCISE_TEXT[getLocale()]
+  const rows = types.flatMap((type) => exercisesOf(type).map((e, k) => ({ e, k, type })))
   return (
     <ol {...stylex.props(styles.tasks)}>
-      {exercisesOf(type).map((e, k) => (
-        <li key={e.id} {...stylex.props(styles.task)}>
+      {rows.map(({ e, k, type }) => (
+        <li key={e.id} id={kicker === 'kind' && k === 0 ? type : undefined} data-type={type} {...stylex.props(styles.task, styles.anchor)}>
           <Link to="/skat-tricks/$exercise" params={{ exercise: e.id }} data-testid="tricks-exercise-link" {...stylex.props(styles.taskLink)}>
             <span {...stylex.props(styles.taskText)}>
-              <span {...stylex.props(typography.meta, styles.taskNumber)}>{m.tricks_hub_task({ n: k + 1 })}</span>
+              <span {...stylex.props(typography.meta, styles.taskNumber)}>{kicker === 'kind' ? text.types[type].title : m.tricks_hub_task({ n: k + 1 })}</span>
               <span {...stylex.props(typography.appBtnStrong, styles.taskTitle)}>{text.exercises[e.id].title}</span>
             </span>
             <ChevronRight aria-hidden="true" size={icon.inline} strokeWidth={icon.outline} {...stylex.props(styles.taskArrow)} />
@@ -330,9 +338,10 @@ const styles = stylex.create({
   numberOnGreen: { backgroundColor: color.surface, color: color.tileGreen },
   // The ladder's progress shows on a phone too.
   countShown: { display: 'block' },
-  // A Quiz group (SKATGO-253): its title on a quiet band under a hairline, its lines under it; an anchor that stops
-  // under the sticky header.
+  // A Quiz group (SKATGO-253): its title on a quiet band under a hairline, its lines under it; it and a kind's first
+  // line are anchors that stop under the sticky header.
   group: { margin: 0, scrollMarginTop: dims.landingHeader },
+  anchor: { scrollMarginTop: dims.landingHeader },
   groupTitle: {
     margin: 0,
     color: color.slate,

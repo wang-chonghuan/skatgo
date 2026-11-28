@@ -322,7 +322,8 @@ browser, an account's on the server — so the levels show which were solved and
 often. Under them come the kinds SKATGO-110 had hidden, shown again since SKATGO-119 (the human:
 「恢复以前删掉的那些专题练习题」): the "Sieg sichern" ladder of closed-card endgames and twelve kinds of three
 exercises each, since SKATGO-253 one card, the Skat Quiz (German Skat-Quiz; the human: 「现在skat tricks里那些只有3道题的细碎项目我想
-合成一个」), its 36 exercises grouped by kind in a deal's order, each kind's old address leading to its group; they need no
+合成一个」), its 36 exercises in five groups by a deal's stages — bidding, the skat, play, counting, Null — each kind's old address
+leading to it; they need no
 account and record nothing. Every answer is an exact solver's or the rules engine's; positions may draw on Skat books (the
 human, SKATGO-103: 「可以参考书上的」). The list of exercises is a search entry in both languages, a single
 exercise is not (the human: 「单页不收录，但是题目页要收录」). The articles are in plain

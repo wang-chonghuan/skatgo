@@ -1,0 +1,4 @@
+# Kept out of `git archive`, which is what the deploy tool ships to the server.
+/.intentfold export-ignore
+/android export-ignore
+/app/brand export-ignore

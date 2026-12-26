@@ -28,7 +28,7 @@ export const RELAY_PATH = '/hx'
 
 /**
  * Only the published site reports. Derived from SITE_URL rather than listed again, so localhost, a
- * ticket preview and the Render service hostname (skatgo.onrender.com) send nothing — which is what
+ * ticket preview and any other hostname send nothing — which is what
  * keeps development and diagnostic traffic out of the project.
  */
 export function isPublishedSite(hostname: string): boolean {

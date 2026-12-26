@@ -1,4 +1,4 @@
-# Root Dockerfile. Render builds it from the repository root. The web app is a
+# Root Dockerfile. The production server builds it from the repository root. The web app is a
 # standalone project in app/ (its own package.json and lockfile); the repo root
 # has no package.json.
 FROM node:24-alpine AS build
@@ -14,7 +14,7 @@ FROM node:24-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
-# Render supplies PORT at runtime; 10000 is also the local container default.
+# The deploy sets PORT at runtime; 10000 is also the local container default.
 ENV PORT=10000
 COPY --from=build /app/.output ./.output
 EXPOSE 10000

@@ -38,9 +38,9 @@ disconnect deadline, not a mock clock; allow several minutes.
 |---|---|
 | `DATABASE_URL` | Required, direct PostgreSQL connection; not transaction-pooled |
 | `MULTIPLAYER_ADMISSION_KEY` | Required, random secret of at least 32 characters |
-| `PORT` | Default 3221 locally; Render supplies its port |
+| `PORT` | Default 3221 locally; the deploy supplies its port |
 | `AI_DELAY_MS` | A private room's beat between computer moves: default 850, free play's (SKATGO-164); minimum 10; short delays are useful for headless verification |
-| `APP_VERSION` | Local diagnostic override; Render uses `RENDER_GIT_COMMIT` |
+| `APP_VERSION` | The version the readiness endpoints report; the deploy sets it to the shipped commit |
 | `TEST_PORT` | Acceptance server port; next port is used to test a standby process |
 | `DATABASE_PORT` | Local database provisioning port |
 | `DOCKER_CONTEXT` | Optional existing local Docker context, preserved in local `.env` |
@@ -346,8 +346,8 @@ period. Twenty-four hours without game/admission activity expires a room and
 its receipts; requests fail rather than silently starting another game.
 
 One process holds a session advisory lock. All write transactions check its
-generation; old processes cannot write after ownership moves. During a Render
-rolling deploy, `/healthz` can be healthy while `/readyz` returns 503: the new
+generation; old processes cannot write after ownership moves. While an old and a new
+process overlap, `/healthz` can be healthy while `/readyz` returns 503: the new
 process waits for the old process to drain and release ownership. Gameplay
 admission opens only after restoration. Do not increase instance count to scale
 this design; shared matchmaking and per-room routing need a separate change.
@@ -449,31 +449,23 @@ Nothing here notifies anyone. Tests: `test/forum.test.ts`, against a database of
 
 ## Deployment
 
-API-managed, not Blueprint-managed. `render.json` records the approved resource
-shape and fixed-cost quote; it does not hold credentials. PostgreSQL is internal-only,
-uses direct connections, 1 GB storage and no storage autoscaling. Schema initialization
-is idempotent and protected by a migration lock. The new service's runtime initializes
-only its database; the website service and its domain are never modified.
-
-First provisioning requires a same-day pricing check and human approval. On the
-merged main commit, with `RENDER_API_KEY` supplied securely:
+The service runs on the VPS `racknerd-eu` as the Docker app `skatgo-multiplayer`, at
+`https://multiplayer.skatgo.com`. Its database is `skatgo` in the PostgreSQL 17 service
+`skatgo-db` on the same server. Schema initialization is idempotent and protected by a
+migration lock. From the merged main commit, with the `ips-racknerd` skill:
 
 ```sh
-node multiplayer/scripts/render.mjs inspect
-node multiplayer/scripts/render.mjs provision --approved
+RN=~/.claude/skills/ips-racknerd/scripts/rn
+$RN deploy eu skatgo-multiplayer . --dockerfile multiplayer/Dockerfile --health /readyz
+curl -fsS https://multiplayer.skatgo.com/readyz
 ```
 
-Later releases:
-
-```sh
-node multiplayer/scripts/render.mjs deploy
-node multiplayer/scripts/render.mjs verify
-```
-
-Both readiness endpoints and the actual Render live commit must agree. Never use
-the integration acceptance runner against the production database. Production
-verification is read-only. Inspect logs through Render, but do not log action
+`/readyz` must report the released commit as its `version`. The deploy replaces the
+container: tables close, are restored from the database, and players reconnect by
+themselves. Never use the integration acceptance runner against the production
+database. Production verification is read-only. Do not log action
 payloads, state snapshots, invitation tokens or credentials.
+`.intentfold/charter/operations.md` owns environment, backups and rollback.
 
 Build the standalone container from the repository root:
 

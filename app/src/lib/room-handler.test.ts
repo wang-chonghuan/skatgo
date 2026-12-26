@@ -51,7 +51,7 @@ describe('a local test account', () => {
     expect(testAccount(request(LOCAL, account('host', 1_760_000_000_000)))).toEqual({ userId: 'test_host', createdAt: 1_760_000_000_000 })
     expect(testAccount(request('http://127.0.0.1:55117', account('host')))?.userId).toBe('test_host')
     expect(testAccount(request('https://skatgo.com', account('host')))).toBeNull()
-    expect(testAccount(request('https://skatgo.onrender.com', account('host')))).toBeNull()
+    expect(testAccount(request('https://skatgo.example', account('host')))).toBeNull()
     vi.stubEnv('SKATGO_TEST_ACCOUNTS', '')
     expect(testAccount(request(LOCAL, account('host')))).toBeNull()
   })

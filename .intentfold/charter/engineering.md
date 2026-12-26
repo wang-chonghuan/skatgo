@@ -336,9 +336,9 @@ also built from the repository root. Neither project imports the other's runtime
   every person online has asked; leaving, being taken out or dropping asks again (`dealIfReady`). Every scored deal goes
   into `history` (summary and who sat where) for the statistics (SKATGO-165). A newcomer's seat waits for the next deal (`joinsAt`), the computer finishing the one being played; with nobody online
   the computers do not play. The tables of before (schema 2, seats held by browser tokens) are deleted at start.
-  Tickets are issued only while the multiplayer service answers `/readyz`: Render's health check
-  stays `/healthz`, because the new process becomes ready only after the old one hands over the
-  rooms, and a readiness check there would deadlock every deploy. The browser keeps trying to come
+  Tickets are issued only while the multiplayer service answers `/readyz`. Where an old and a new
+  process overlap at a deploy, the health check that stops the old one must be `/healthz`: the new process becomes ready
+  only after the old one hands over the rooms, so a readiness check there would deadlock. The browser keeps trying to come
   back for two minutes (a seat still open elsewhere for 20 s), the table on screen under a
   reconnecting line — and never hangs on a connection that neither opens nor closes, as a phone woken from its lock
   leaves (SKATGO-238, the human: 「手机锁屏，再打开，就会显示在连接中，其实就时卡死了……不要卡死」): an entry not done in 12 s is
@@ -421,7 +421,7 @@ also built from the repository root. Neither project imports the other's runtime
 [Multiplayer backend guide](../../multiplayer/README.md) is the primary integration
 reference. It covers local startup and environment
 variables, SDK room creation/joining/recovery, public and private state, commands
-and receipts, disconnect/AI takeover, persistence, verification, and Render
+and receipts, disconnect/AI takeover, persistence, verification, and
 release/rollback. Start there when integrating or extending multiplayer; ticket
 handoffs record delivery evidence, not the current usage contract.
 

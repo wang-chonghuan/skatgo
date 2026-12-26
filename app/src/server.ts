@@ -13,6 +13,7 @@ import { handleRoom } from './lib/room-handler'
 import { handleTricks } from './lib/tricks-handler'
 import { chooseLocale, rootLocale } from './lib/locale'
 import { movedTo } from './lib/moved'
+import { apexOf } from './lib/origin'
 import { buildSitemap } from './lib/sitemap'
 import { webManifest } from './lib/web-manifest'
 import { paraglideMiddleware } from './paraglide/server.js'
@@ -32,6 +33,7 @@ defineCustomServerStrategy('custom-skatgo', {
 // de-localized one would make both strip the prefix and loop, as the TanStack example warns.
 //
 // Answered here, before the middleware and without the page router (SKATGO-29):
+//   www           301 to the same address on the apex (SKATGO-254, lib/origin.ts);
 //   moved pages   301 to where they live now (lib/moved.ts);
 //   sitemap.xml   built from the page list (lib/sitemap.ts);
 //   site.webmanifest  the web app manifest, its colour the design system's (SKATGO-185, lib/web-manifest.ts);
@@ -52,6 +54,8 @@ defineCustomServerStrategy('custom-skatgo', {
 export default {
   fetch(req: Request): Promise<Response> {
     const url = new URL(req.url)
+    const apex = apexOf(url)
+    if (apex) return Promise.resolve(new Response(null, { status: 301, headers: { location: apex } }))
     if (url.pathname.startsWith('/api/daily/')) return handleDaily(req)
     if (url.pathname.startsWith('/api/free/')) return handleFree(req)
     if (url.pathname.startsWith('/api/challenge/')) return handleChallenge(req)

@@ -1,0 +1,10 @@
+{
+  "ticket": "SKATGO-254",
+  "mode": "autonomous",
+  "stage": "handed-off",
+  "finish": "auto-deploy",
+  "worktree": "/home/wyong/work/skatgo-ws/skatgo--SKATGO-254",
+  "branch": "SKATGO-254-racknerd-eu",
+  "base": "afa5a2a3cdc8f9af16e6edcb5182e5c10ed6d75b",
+  "ports": { "web": 55254, "multiplayer": 56254, "database": 57254 }
+}

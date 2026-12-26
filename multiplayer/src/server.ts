@@ -57,7 +57,7 @@ const policyLoad = Promise.all([loadPolicy(new URL('../skatzero/', import.meta.u
 )
 const app = express()
 app.disable('x-powered-by')
-const version = process.env.RENDER_GIT_COMMIT || process.env.APP_VERSION || 'local'
+const version = process.env.APP_VERSION || 'local'
 app.get(['/healthz', '/readyz'], async (req, res) => {
   try {
     await store.pool.query('SELECT 1')
@@ -127,7 +127,7 @@ async function elect() {
     process.exit(1)
   }
   // Not the leader: once this instance can serve (SkatZero loaded), it asks the leader to hand over (SKATGO-156) — at
-  // most every two seconds — instead of waiting for Render to stop the old instance.
+  // most every two seconds — instead of waiting for the old instance to be stopped.
   if (policy && Date.now() - asked > 2000) {
     asked = Date.now()
     void store.requestHandoff(version).catch(() => console.error('handoff_request_failed'))
@@ -137,7 +137,7 @@ async function elect() {
 let asked = 0
 /** The leader steps down for a newer instance (SKATGO-156): it stops serving, closes its tables — their state is in the
  *  database, and their players reconnect to the new leader, which restores them — and releases the lock. The process
- *  stays up, healthy, until Render stops it. */
+ *  stays up, healthy, until it is stopped. */
 async function handOver(from: string) {
   if (!ready || stopping || handedOver) return
   handedOver = true

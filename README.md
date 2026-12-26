@@ -33,15 +33,9 @@ npm --prefix app run typecheck && npm --prefix app run build && npm --prefix app
 
 ## 部署
 
-生产运行在 Render 的 `skatgo` Project / `production` Environment 中，服务是 Frankfurt 区域的
-Docker Web Service `skatgo`。服务关闭自动部署，发布时显式指定已合入 `main` 的提交：
+生产运行在 VPS `racknerd-eu` 上：网站 `skatgo`、联机服务 `skatgo-multiplayer`（`https://multiplayer.skatgo.com`）和
+PostgreSQL 服务 `skatgo-db`，都用 `ips-racknerd` 技能的 `rn` 工具管理。没有自动部署，发布时显式指定已合入 `main` 的提交。
+命令、环境变量、备份和发布后检查见 `.intentfold/charter/operations.md`。
 
-```bash
-eval "$(grep '^export RENDER_API_KEY' ~/.zshrc)"
-python3 ~/.agents/skills/ips-render-ops/scripts/release.py --only skatgo --commit "$(git rev-parse HEAD)"
-```
-
-域名 `skatgo.com` 在 Cloudflare，apex 使用扁平化 CNAME 指向 `skatgo.onrender.com` 并保持
-**DNS-only（灰云）**；`www` 重定向到 apex。生产环境只配置 Clerk 与问答助手需要的变量，
-不配置数据库。问答助手仍使用与 Trovestep 相同的 Azure OpenAI-compatible
-`LLM_BASE_URL` / `LLM_API_KEY` 合同。
+域名 `skatgo.com` 在 Cloudflare，apex、`www` 和 `multiplayer` 都是指向服务器的 A 记录，保持 **DNS-only（灰云）**；
+`www` 由应用重定向到 apex。

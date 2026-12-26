@@ -103,7 +103,8 @@ export default defineConfig(() => {
       tanstackStart(),
       // react's vite plugin must come after start's vite plugin
       viteReact(),
-      nitro({ routeRules: printableRules }),
+      // The production server's nginx compresses HTML only; the built assets go out precompressed (SKATGO-254).
+      nitro({ routeRules: printableRules, compressPublicAssets: { gzip: true, brotli: true } }),
     ],
   }
 })

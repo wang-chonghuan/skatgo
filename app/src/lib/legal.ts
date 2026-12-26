@@ -5,7 +5,7 @@ type LegalSection = { id: string; title: string; paragraphs: string[]; contact?:
 type LegalDocument = { intro: string; sections: LegalSection[] }
 type LegalCopy = { privacy: LegalDocument; terms: LegalDocument }
 
-export const LEGAL_UPDATED = '2026-11-11'
+export const LEGAL_UPDATED = '2026-12-26'
 export const TERMS_UPDATED = '2026-11-09'
 
 export const LEGAL_OPERATOR = {
@@ -93,7 +93,7 @@ export const LEGAL: Record<Locale, LegalCopy> = {
           id: 'providers',
           title: 'Service providers and technical data',
           paragraphs: [
-            'Render hosts the site and tournament database. Clerk provides authentication, Google provides Google sign-in and externally loaded fonts, Microsoft (Azure OpenAI) translates forum posts and comments into the site\'s other language, and PostHog provides usage measurement.',
+            'RackNerd hosts the site and tournament database on a server in France, and Cloudflare stores the database\'s encrypted backups. Clerk provides authentication, Google provides Google sign-in and externally loaded fonts, Microsoft (Azure OpenAI) translates forum posts and comments into the site\'s other language, and PostHog provides usage measurement.',
             'Requests to the site and these services transmit technical information such as IP address, browser information and the requested resource. SkatGo also uses an IP address or account identifier to limit abusive requests. Providers can process data outside your country under their own applicable terms and safeguards.',
             'Data is shared for these functions, not to sell your Google profile or use Google login data for advertising or AI training. Provider security, log retention and international processing are not controlled solely by this application.',
           ],
@@ -226,7 +226,7 @@ export const LEGAL: Record<Locale, LegalCopy> = {
           id: 'providers',
           title: 'Dienstleister und technische Daten',
           paragraphs: [
-            'Render betreibt Website und Turnierdatenbank. Clerk übernimmt die Anmeldung, Google die Google-Anmeldung und extern geladene Schriftarten, Microsoft (Azure OpenAI) übersetzt Forenbeiträge und Kommentare in die andere Sprache der Website, und PostHog übernimmt die Nutzungsanalyse.',
+            'RackNerd hostet Website und Turnierdatenbank auf einem Server in Frankreich, und Cloudflare speichert die verschlüsselten Sicherungen der Datenbank. Clerk übernimmt die Anmeldung, Google die Google-Anmeldung und extern geladene Schriftarten, Microsoft (Azure OpenAI) übersetzt Forenbeiträge und Kommentare in die andere Sprache der Website, und PostHog übernimmt die Nutzungsanalyse.',
             'Anfragen an die Website und diese Dienste übermitteln technische Angaben wie IP-Adresse, Browserinformationen und angeforderte Ressource. SkatGo verwendet eine IP-Adresse oder Kontokennung auch zur Begrenzung missbräuchlicher Anfragen. Dienstleister können Daten außerhalb deines Landes nach ihren anwendbaren Bedingungen und Schutzmaßnahmen verarbeiten.',
             'Die Weitergabe dient diesen Funktionen, nicht dem Verkauf deines Google-Profils oder der Verwendung von Google-Anmeldedaten für Werbung oder KI-Training. Sicherheit, Protokollaufbewahrung und internationale Verarbeitung der Dienstleister werden nicht allein von dieser Anwendung bestimmt.',
           ],

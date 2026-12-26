@@ -44,8 +44,8 @@ and in free play the AI's own game from the player's seat (SKATGO-86) — is Ska
 request (`/daily/review`, `/free/review`, SKATGO-79); nothing of it is stored.
 Only one database-fenced process owns rooms; liveness and gameplay readiness are separate. At a deploy the new instance,
 once SkatZero is loaded, asks the leader over Postgres (`NOTIFY skatgo_leader_handoff`) to hand over; the leader closes its
-tables, releases the lock and stays up, healthy, until Render stops it, so the new one is ready within seconds of starting —
-not after Render stops the old one a minute or more later, about three minutes before SKATGO-156 (the human: 「部署东西这么久？」).
+tables, releases the lock and stays up, healthy, until it is stopped. The production deploy replaces the container, so the old instance stops
+first and the new one is ready once SkatZero is loaded.
 The service is ready only once two things are in place:
 - SkatZero's nine models are loaded, hash-verified and warmed (SKATGO-38);
 - free play's pool of deals (`multiplayer/skatzero/free-pool.json.gz`) is loaded and checked
@@ -58,7 +58,7 @@ The leader deals today's and tomorrow's tournament ahead, one at a time, with th
 bidding (SKATGO-39; logged as `daily_prepared` with its day, size and duration, or
 `daily_prepare_failed`). Since SKATGO-42 that includes the computer's own play of each deal from the
 player's seat. The 6-deal tournament (SKATGO-62) takes about 15–16 s on a laptop and about 3 min on the
-production instance (177–191 s, about 285 MB, measured 2026-10-09); SKATGO-77's 12-deal tournament is no
+production instance (177–191 s, about 285 MB, measured 2026-10-09 on the earlier host); SKATGO-77's 12-deal tournament is no
 longer prepared (SKATGO-119). A preparation
 still running after an hour is abandoned for the next hourly try (SKATGO-77).
 Readiness does not wait for it; until a tournament of today is prepared, its `/daily` requests answer
@@ -67,18 +67,16 @@ way for its preparation time while the others play on.
 
 **Environments**
 
-Production only, at **https://skatgo.com**. The Render service hostname
-`https://skatgo.onrender.com` reaches the same deployment without the custom domain and is the
-diagnostic origin for DNS and TLS checks. No staging.
+Production only, at **https://skatgo.com**. No staging.
 
-- **Where it runs**: Render Docker Web Service `skatgo`, in the Render project `skatgo` and its
-  `production` environment, Frankfurt region, Starter plan, one always-on instance. Render builds
-  the repo-root `Dockerfile`; Nitro binds `0.0.0.0:$PORT` and starts with
-  `node .output/server/index.mjs`. Automatic deploys are off: production releases pin an exact
-  merged `main` commit.
-- **DNS and TLS**, Cloudflare zone `skatgo.com`: apex uses a flattened `CNAME` to
-  `skatgo.onrender.com` and stays **DNS-only (grey)**; `www` redirects to the apex with path and
-  query preserved. Render owns the custom-domain certificate. The Clerk production instance's five
+- **Where it runs**: the VPS `racknerd-eu` (`92.119.124.201`, Strasbourg), as two Docker apps managed with the
+  `ips-racknerd` skill's `rn` tool: `skatgo` (the repo-root `Dockerfile`) and `skatgo-multiplayer`
+  (`multiplayer/Dockerfile`), each under `/srv/<app>/`, one always-on container, published on `127.0.0.1` behind the
+  server's nginx. Nothing deploys automatically: a release ships an exact merged `main` commit, and the image is built on
+  the server. `.gitattributes` keeps what the images do not need out of the shipped archive.
+- **DNS and TLS**, Cloudflare zone `skatgo.com`: the apex, `www` and `multiplayer.skatgo.com` are `A` records to the
+  server and stay **DNS-only (grey)**. The app redirects `www` to the apex with path and query preserved. The server's
+  nginx holds the Let's Encrypt certificates, renewed automatically. The Clerk production instance's five
   `CNAME`s — `clerk`, `accounts`, `clkmail`, `clk._domainkey`, `clk2._domainkey` →
   `*.clerk.services` — stay **DNS-only (grey)**, as Clerk requires (SKATGO-12).
 - **Accounts**: Clerk application `app_3JhPKJFpPIJR7rHWf9A8neRvdFU`. Production instance
@@ -86,9 +84,9 @@ diagnostic origin for DNS and TLS checks. No staging.
   2026-10-18: accounts signed up with it). A development instance serves local work.
 - **The forum's translation model**: Azure OpenAI deployment `gpt-5.6-luna`, on the same Azure OpenAI resource as
   Trovestep, called by `multiplayer` only (SKATGO-124); the assistant that used it from `web` is gone (SKATGO-130).
-- **Multiplayer data**: a separate paid Render PostgreSQL database; no Redis, persistent
-  disk, worker or cron. New resources are API-managed in the existing project/production
-  environment, Frankfurt. The backend has its own service hostname and does not change DNS.
+- **Multiplayer data**: PostgreSQL 17 service `skatgo-db` on the same server, database and role `skatgo`; no Redis or
+  worker. It is backed up continuously to Cloudflare R2 (`wyongdev-pg-backups/skatgo-db`, encrypted), with a full backup
+  every day at 03:30 UTC. Browsers reach the multiplayer service at its own address, `https://multiplayer.skatgo.com`.
 - **Search consoles**: Google uses a verified domain property; Bing uses a separately verified site
   in the owner's existing account (SKATGO-44). Both receive the same live sitemap. Retain ownership
   DNS records across application releases; submitting URLs is not proof of indexing. Daily limits
@@ -201,62 +199,45 @@ separated, the Clerk account ids that write as SkatGo in the forum and moderate 
 free play and lesson 11's game run locally with both services and the local database started as Build
 and tests says.
 
-In production the Render Web Service carries exactly the application configuration `CLERK_SECRET_KEY`,
-`CLERK_PUBLISHABLE_KEY`, `MULTIPLAYER_URL` (the `skatgo-multiplayer` service's own Render hostname)
+In production the web app `skatgo` carries exactly the application configuration `CLERK_SECRET_KEY`,
+`CLERK_PUBLISHABLE_KEY`, `MULTIPLAYER_URL` (`https://multiplayer.skatgo.com`)
 and `MULTIPLAYER_ADMISSION_KEY` (the multiplayer service's value; SKATGO-35), plus
-`POSTHOG_PROJECT_KEY` (SKATGO-25) and `FORUM_OFFICIALS` (the owner's Clerk account id; SKATGO-118); Render supplies `PORT` and its own `RENDER_*` runtime variables.
-The `skatgo-multiplayer` service carries `DATABASE_URL` and `MULTIPLAYER_ADMISSION_KEY`, and `LLM_BASE_URL` and
-`LLM_API_KEY` for the forum's translations (SKATGO-124); the web service no longer carries them (SKATGO-130). Locally the multiplayer service is
-started for review with those two from `app/.env`; `multiplayer/.env` does not carry them, so its tests call no model. List
-application keys without printing values:
+`POSTHOG_PROJECT_KEY` (SKATGO-25) and `FORUM_OFFICIALS` (the owner's Clerk account id; SKATGO-118); the deploy supplies `PORT` and the
+shipped commit as `APP_VERSION`.
+`skatgo-multiplayer` carries `DATABASE_URL` and `MULTIPLAYER_ADMISSION_KEY`, and `LLM_BASE_URL` and
+`LLM_API_KEY` for the forum's translations (SKATGO-124); the web app no longer carries them (SKATGO-130). Locally the multiplayer service is
+started for review with those two from `app/.env`; `multiplayer/.env` does not carry them, so its tests call no model. The
+values live in `/srv/<app>/app.env` on the server and survive a deploy; `rn env eu <app> <file>` replaces the whole set.
+List the keys without printing values:
 
 ```bash
-eval "$(grep '^export RENDER_API_KEY' ~/.zshrc)"
-SERVICE_ID=$(render services --output json --confirm | python3 -c \
-  "import json,sys; print(next(x['service']['id'] for x in json.load(sys.stdin) if x.get('service',{}).get('name') == 'skatgo'))")
-curl -s "https://api.render.com/v1/services/$SERVICE_ID/env-vars" \
-  -H "Authorization: Bearer $RENDER_API_KEY" \
-  | python3 -c "import json,sys; print('\\n'.join(sorted(x['envVar']['key'] for x in json.load(sys.stdin))))"
+RN=~/.claude/skills/ips-racknerd/scripts/rn
+$RN env eu skatgo --list
+$RN env eu skatgo-multiplayer --list
 ```
 
 **Deploy**
 
-The Render Web Service has automatic deploys disabled. Deploy only a pushed commit that is the head
-of `main`, to exactly the service named `skatgo` — found by name the same way the post-deploy check
-finds it. `--wait` exits non-zero if the deploy fails; the post-deploy check then proves the commit is
-the one serving:
+Deploy only a pushed commit that is the head of `main`. A multiplayer-only release does not redeploy `skatgo`. A release
+that changes both deploys `skatgo-multiplayer` first, so the web never calls routes that are not live yet. The command
+exits non-zero when the build fails or the health path does not answer; the post-deploy check then proves the commit
+is the one serving:
 
 ```bash
 git fetch origin main
 test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
-eval "$(grep '^export RENDER_API_KEY' ~/.zshrc)"
-SERVICE_ID=$(render services --output json --confirm | python3 -c \
-  "import json,sys; print(next(x['service']['id'] for x in json.load(sys.stdin) if x.get('service',{}).get('name') == 'skatgo'))")
-render deploys create "$SERVICE_ID" --commit "$(git rev-parse HEAD)" --wait --confirm --output text
+RN=~/.claude/skills/ips-racknerd/scripts/rn
+$RN deploy eu skatgo-multiplayer . --dockerfile multiplayer/Dockerfile --health /readyz
+$RN deploy eu skatgo . --health /en
 ```
 
-Not `release.py --only skatgo`: `--only` matches any service whose name *contains* the text, so it also
-releases `skatgo-multiplayer`, which has its own deploy below (found while deploying SKATGO-23).
+Deploying `skatgo-multiplayer` interrupts play for the seconds its new container takes to load SkatZero; tables are restored and the
+pages come back by themselves. Roll back with the same command and `--ref <earlier commit>`.
 
 **Post-deploy check**
 
-For multiplayer-only releases, do not redeploy `web`. A release that changes both — the daily
-tournament's or the forum's routes and the web's proxy to them — deploys `multiplayer` first, so the web never
-calls routes that are not live yet. SKATGO-163's rooms (tickets `v:2`, the `/rooms/<number>` and `/rooms/mine` routes)
-deploy `multiplayer` first too; until `web` follows, private rooms cannot be opened or entered. After a merged revision:
-
-```bash
-node multiplayer/scripts/render.mjs deploy
-node multiplayer/scripts/render.mjs verify
-```
-
-These commands target only `skatgo-multiplayer`, confirm the exact merged commit,
-and require both liveness and gameplay readiness. The initial `provision` command
-in that script is approval-required; subsequent deploys are explicit and automatic
-deploys remain disabled. Provisioning writes only the new service/database.
-
-The deploy command exiting 0 is not confirmation — Render can report success while an old deploy keeps
-serving. First verify the release identity, then run Engineering's search-surface checker against
+The deploy command exiting 0 is not confirmation. First verify which commit each running container serves, then run
+Engineering's search-surface checker against
 the live site. It compares the served sitemap with source-derived pages and checks stable addresses,
 content, metadata, redirects, 404s and built assets without JavaScript:
 
@@ -264,18 +245,15 @@ content, metadata, redirects, 404s and built assets without JavaScript:
 bash <<'BASH'
 URL=https://skatgo.com
 
-# FIRST: is the live Render deploy the commit just released? Everything below would happily validate
-# an older deploy.
+# FIRST: is the running release the commit just deployed? Everything below would happily validate
+# an older one. After a multiplayer-only release, `skatgo` keeps its earlier commit: check only the second line.
 want=$(git rev-parse HEAD)
-eval "$(grep '^export RENDER_API_KEY' ~/.zshrc)"
-SERVICE_ID=$(render services --output json --confirm | python3 -c \
-  "import json,sys; print(next(x['service']['id'] for x in json.load(sys.stdin) if x.get('service',{}).get('name') == 'skatgo'))")
-got=$(render deploys list "$SERVICE_ID" --output json --confirm | python3 -c \
-  "import json,sys; row=json.load(sys.stdin)[0]; d=row.get('deploy',row); print((d.get('commit') or {}).get('id',''))")
+got=$(ssh racknerd-eu 'docker exec skatgo-web-1 printenv APP_VERSION')
 if [ "$got" != "$want" ]; then
-  echo "FAIL: Render reports $got live/newest, expected $want"
+  echo "FAIL: skatgo serves $got, expected $want"
   exit 1
 fi
+curl -fsS https://multiplayer.skatgo.com/readyz || exit 1   # ok, ready and its version
 
 npm run check:seo -- "$URL" || exit 1
 node app/scripts/indexnow.mjs "$URL" || exit 1
@@ -348,20 +326,23 @@ Uploading to Google Play, and anything in the Play Console, is the human's.
 **Operations**
 
 ```bash
-# status, logs, deploy and rollback
-# ips-render-ops cap1, cap2, cap3 and cap7 respectively
-eval "$(grep '^export RENDER_API_KEY' ~/.zshrc)"
-render services --output json --confirm
-render logs --resources "$SERVICE_ID" --limit 100 --output text --confirm
-render deploys list "$SERVICE_ID" --output json --confirm
+# status, logs, restart (ips-racknerd cap5)
+RN=~/.claude/skills/ips-racknerd/scripts/rn
+$RN status eu
+$RN logs eu skatgo -n 200
+$RN logs eu skatgo-multiplayer -n 200
+
+# the database's backups: the daily job's runs, and what R2 holds
+$RN job list eu skatgo-db
+$RN db backup --help   # with db restore and db drill: ips-racknerd cap7
 
 # take an unsuitable name off the boards (SKATGO-36, SKATGO-90) — only when the human names it, since a
 # name already on a board is otherwise never changed (the human's red line). The entries and their scores
 # stay; the player's current name goes too, so when the multiplayer service next starts the entries, and
 # the player, are given a new random name. Every day and size; add `AND day = '<YYYY-MM-DD>'`
 # to the first statement for one day.
-render psql skatgo-multiplayer-db --confirm --output text \
-  --command "UPDATE daily_entries SET nickname = NULL WHERE nickname = '<nickname>'; DELETE FROM daily_players WHERE nickname = '<nickname>'"
+$RN db psql eu skatgo-db -- -d skatgo \
+  -c "UPDATE daily_entries SET nickname = NULL WHERE nickname = '<nickname>'; DELETE FROM daily_players WHERE nickname = '<nickname>'"
 
 # re-deal named days (SKATGO-42): deletes those days' six-deal deals and every six-deal entry played on
 # them, so the leader deals them anew; SKATGO-77's twelve-deal rows stay (SKATGO-119). Players' entries are lost for good: run it only for days the
@@ -372,22 +353,22 @@ DATABASE_URL=… node multiplayer/scripts/redeal-days.mjs <YYYY-MM-DD>… [--yes
 
 # the League's daily pools (SKATGO-251), read-only: deals made per day (300 once complete; today's and tomorrow's are
 # made ahead by the leader, about 35–40 s a deal, so a fresh deploy fills today's over about three hours)
-render psql skatgo-multiplayer-db --confirm --output text \
-  --command "SELECT day, count(*) FROM league_pool GROUP BY day ORDER BY day DESC LIMIT 3"
+$RN db psql eu skatgo-db -- -d skatgo \
+  -c "SELECT day, count(*) FROM league_pool GROUP BY day ORDER BY day DESC LIMIT 3"
 
-# query the production database (read or write): ips-render-ops cap5. It is open to the internet
-# (allow list 0.0.0.0/0) and protected by its password alone (the human, SKATGO-119: 「render这个数据库允许外网访问，
-# 密码对即可，不要搞白名单了」); do not close or narrow the allow list.
+# query the production database (read or write): as above, or with the connection string the human keeps outside the
+# repository (`SKATGO_DATABASE_URL`). It is open to the internet, TLS only, and protected by its password alone, as the
+# human decided (SKATGO-119); do not close or narrow its access.
 
-# custom domains and TLS: ips-render-ops cap9
-curl -s "https://api.render.com/v1/services/$SERVICE_ID/custom-domains" \
-  -H "Authorization: Bearer $RENDER_API_KEY"
+# domains and TLS (ips-racknerd cap4): checks the address, the certificate and that this server answers
+$RN domain eu skatgo skatgo.com
+$RN domain eu skatgo-multiplayer multiplayer.skatgo.com
 
 # readiness of the public site (ips-golive cap1, read-only)
 python3 ~/.claude/skills/ips-golive/scripts/readiness_audit.py https://skatgo.com
 ```
 
-There are no scheduled jobs.
+The one scheduled job is the database's daily backup, `skatgo-db/backup-full`.
 
 ## Guidance
 
@@ -440,11 +421,11 @@ never erase or reset rooms to make an older revision start.
 1. **Recording a criterion as passed when its check did not run** — forbidden outright.
 2. **Mutating external or production data from an acceptance check** — forbidden outright.
 3. **Creating or deleting cloud resources** — not without the human's explicit approval.
-4. **Creating or first-deploying a production Render service for this project** — not without the
+4. **Creating or first-deploying a production app or database for this project** — not without the
    human's explicit approval.
 5. **Pointing a production domain at a new target** — not without the human's explicit approval.
-   Includes any DNS or Redirect Rule change in the `skatgo.com` Cloudflare zone and any Render
-   custom-domain change.
+   Includes any DNS or Redirect Rule change in the `skatgo.com` Cloudflare zone and any domain
+   change on the server.
 6. **Reporting a deploy as complete without running the post-deploy check** — forbidden outright.
 7. **Proxying the `skatgo.com` apex through Cloudflare** — forbidden outright. It must stay
-   DNS-only so Render owns the production certificate and origin remains directly observable.
+   DNS-only so the server owns the production certificate and the origin remains directly observable.

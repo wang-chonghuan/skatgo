@@ -290,8 +290,8 @@ export class Store {
     this.epoch = result.rows[0].epoch
     return true
   }
-  // The hand-over at a deploy (SKATGO-156, the human: 「部署东西这么久？」): Render switches traffic to a new instance as soon
-  // as it is up, but keeps the old one — the leader — for a minute more and more, and the new one served nothing until the
+  // The hand-over at a deploy (SKATGO-156, the human: 「部署东西这么久？」): a host may switch traffic to a new instance as soon
+  // as it is up, but keep the old one — the leader — for a minute and more, and the new one served nothing until the
   // old let go of the lock, about three minutes each deploy. Now the new instance, once it can serve, asks the leader over
   // Postgres to step down, and the leader gives up its tables and the lock at once.
 
